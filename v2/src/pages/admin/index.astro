@@ -1,0 +1,50 @@
+---
+export const prerender = false;
+import Admin from '../../layouts/Admin.astro';
+import { all, first } from '../../lib/db';
+import { notificationStatus } from '../../lib/notify';
+import { shortDate } from '../../lib/admin';
+
+const counts: any = await first(`
+  SELECT
+    (SELECT COUNT(*) FROM inquiries WHERE status = 'new') AS new_inquiries,
+    (SELECT COUNT(*) FROM leads WHERE stage IN ('new','contacted','interested')) AS open_leads,
+    (SELECT COUNT(*) FROM leads WHERE next_follow_up IS NOT NULL AND next_follow_up <= date('now') AND stage IN ('new','contacted','interested')) AS due_followups,
+    (SELECT COUNT(*) FROM contacts) AS contacts,
+    (SELECT COUNT(*) FROM jobs WHERE status = 'open') AS open_jobs,
+    (SELECT COUNT(*) FROM news WHERE status = 'published') AS published_news
+`);
+const recent = await all(`SELECT id, source, name, phone, city, status, created_at FROM inquiries ORDER BY created_at DESC, id DESC LIMIT 8`);
+const notify = notificationStatus();
+const labels: Record<string, string> = { contact_form: 'Contact form', distributor_form: 'Distributor application', product_page: 'Product page', career_form: 'Career form', whatsapp: 'WhatsApp', other: 'Other' };
+---
+<Admin title="Overview" active="overview">
+  {(!notify.email || !notify.whatsapp) && (
+    <p class="notice">
+      Alerts are not fully set up: email {notify.email ? 'is on' : 'is off'}, WhatsApp {notify.whatsapp ? 'is on' : 'is off'}.
+      New inquiries are still saved here. Add the secrets listed in <code>v2/README-V2.md</code> to turn alerts on.
+    </p>
+  )}
+  <div class="cards">
+    <a class="stat alert" href="/admin/inquiries?status=new" style="text-decoration:none;color:inherit"><b>{counts.new_inquiries}</b><span>New inquiries</span></a>
+    <a class="stat" href="/admin/leads" style="text-decoration:none;color:inherit"><b>{counts.open_leads}</b><span>Open leads</span></a>
+    <a class="stat" href="/admin/leads?due=1" style="text-decoration:none;color:inherit"><b>{counts.due_followups}</b><span>Follow-ups due</span></a>
+    <a class="stat" href="/admin/contacts" style="text-decoration:none;color:inherit"><b>{counts.contacts}</b><span>Contacts</span></a>
+    <a class="stat" href="/admin/jobs" style="text-decoration:none;color:inherit"><b>{counts.open_jobs}</b><span>Open positions</span></a>
+    <a class="stat" href="/admin/news" style="text-decoration:none;color:inherit"><b>{counts.published_news}</b><span>Published news</span></a>
+  </div>
+
+  <section class="panel">
+    <h2>Latest inquiries</h2>
+    {recent.length === 0 ? <p class="empty">No inquiries yet. They appear here when someone uses a form on the website.</p> : (
+      <div class="table-wrap"><table>
+        <thead><tr><th>When</th><th>From</th><th>Phone</th><th>City</th><th>Type</th><th>Status</th></tr></thead>
+        <tbody>
+          {recent.map((r: any) => (
+            <tr><td>{shortDate(r.created_at)}</td><td>{r.name}</td><td>{r.phone}</td><td>{r.city}</td><td>{labels[r.source] ?? r.source}</td><td><span class={`tag ${r.status}`}>{r.status}</span></td></tr>
+          ))}
+        </tbody>
+      </table></div>
+    )}
+  </section>
+</Admin>

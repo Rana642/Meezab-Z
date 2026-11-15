@@ -1,0 +1,9 @@
+---
+import Base from '../layouts/Base.astro';
+import body from '../content-html/contact.html?raw';
+import head from '../content-html/contact.head.html?raw';
+---
+<Base title={'Contact — Meezab Z. International'} description={'Contact Meezab Z. International, Multan. WhatsApp +92 333 6875033, phone 061-2111031, email info@meezabz.com. Mon–Sat, 9 AM – 6 PM.'} bodyClass={''} active="contact">
+  <Fragment slot="head" set:html={head} />
+  <Fragment set:html={body} />
+</Base>

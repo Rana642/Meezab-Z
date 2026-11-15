@@ -1,0 +1,9 @@
+---
+import Base from '../layouts/Base.astro';
+import body from '../content-html/solutions.html?raw';
+import head from '../content-html/solutions.head.html?raw';
+---
+<Base title={'Solutions — Meezab Z. International'} description={'Seven core poultry problems and the certified products matched to each — heat stress, FCR, gut health, liver, respiratory, kidney and eggshell support.'} bodyClass={''} active="solutions">
+  <Fragment slot="head" set:html={head} />
+  <Fragment set:html={body} />
+</Base>

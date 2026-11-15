@@ -1,0 +1,19 @@
+---
+export const prerender = false;
+import Base from '../layouts/Base.astro';
+import { all } from '../lib/db';
+import { productCardsHTML } from '../lib/ui';
+import body from '../content-html/principal-lexington.html?raw';
+import head from '../content-html/principal-lexington.head.html?raw';
+const cards = productCardsHTML(await all(
+  `SELECT p.slug, p.name, p.tagline, p.packing, p.photo_url, p.principal_slug, pr.country, pr.certification
+   FROM products p JOIN principals pr ON pr.slug = p.principal_slug
+   WHERE p.status = 'published' AND p.principal_slug = ? ORDER BY p.sort, p.name`,
+  'lexington'
+));
+const page = body.replace('{{PRODUCTS}}', cards);
+---
+<Base title={'Lexington Enterprises — Meezab Z. International'} description={'Lexington Enterprises (Singapore, HACCP-GMP). Meezab Z. International is the exclusive Pakistan distributor of Lexington Enterprises.'} bodyClass={''} active="principal-lexington">
+  <Fragment slot="head" set:html={head} />
+  <Fragment set:html={page} />
+</Base>

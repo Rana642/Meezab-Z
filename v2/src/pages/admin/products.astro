@@ -1,0 +1,119 @@
+---
+export const prerender = false;
+import Admin from '../../layouts/Admin.astro';
+import { all, getDB } from '../../lib/db';
+import { int, text, today } from '../../lib/admin';
+
+// Products come from the ABS knowledge base. They are not created or worded here.
+// This page only shows them, lets staff hide or show a product, and imports a KB export file.
+let message: string | null = Astro.url.searchParams.get('ok') ? 'Saved.' : null;
+let error = '';
+
+const isStr = (v: unknown, max: number) => typeof v === 'string' && v.length <= max;
+const isArr = (v: unknown, max: number) => Array.isArray(v) && v.length <= max;
+
+function validate(data: any): string | null {
+  if (!data || !isArr(data.principals, 20) || !isArr(data.products, 200)) return 'The file must contain "principals" and "products" lists.';
+  const known = new Set<string>();
+  for (const p of data.principals) {
+    if (!p || !/^[a-z0-9-]{2,40}$/.test(p.slug ?? '') || !isStr(p.name, 160)) return 'A principal is missing a slug or name.';
+    known.add(p.slug);
+  }
+  for (const p of data.products) {
+    if (!p || !/^[a-z0-9-]{2,80}$/.test(p.slug ?? '') || !isStr(p.name, 160)) return 'A product is missing a valid slug or name.';
+    if (!known.has(p.principal)) return `Product "${p.name}" refers to an unknown principal.`;
+    for (const k of ['composition', 'indications', 'benefits', 'dosage']) if (!isArr(p[k], 200)) return `Product "${p.name}": "${k}" must be a list.`;
+    if (p.photo_url && !/^https:\/\/[^\s"'<>]+$/.test(p.photo_url)) return `Product "${p.name}": photo_url must start with https://`;
+    if (p.urdu != null && typeof p.urdu !== 'object') return `Product "${p.name}": "urdu" is not valid.`;
+  }
+  return null;
+}
+
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const db = getDB();
+  const action = text(f, 'action', 20);
+
+  if (action === 'status') {
+    const id = int(f, 'id');
+    const status = text(f, 'status', 20) === 'draft' ? 'draft' : 'published';
+    if (id) await db.prepare(`UPDATE products SET status = ? WHERE id = ?`).bind(status, id).run();
+    return Astro.redirect('/admin/products?ok=1', 303);
+  }
+
+  if (action === 'import') {
+    const file = f.get('file');
+    if (!(file instanceof File) || file.size === 0) error = 'Please choose the KB export file (.json).';
+    else if (file.size > 2_000_000) error = 'The file is too large (limit 2 MB).';
+    else {
+      let data: any = null;
+      try { data = JSON.parse(await file.text()); } catch { error = 'The file is not valid JSON.'; }
+      const problem = data ? validate(data) : null;
+      if (problem) error = problem;
+      if (!error) {
+        const stmts: any[] = [];
+        for (const p of data.principals) {
+          stmts.push(db.prepare(`INSERT INTO principals (slug, name, legal_name, country, city, certification) VALUES (?,?,?,?,?,?)
+            ON CONFLICT(slug) DO UPDATE SET name=excluded.name, legal_name=excluded.legal_name, country=excluded.country, city=excluded.city, certification=excluded.certification`)
+            .bind(p.slug, p.name, p.legal_name ?? null, p.country ?? null, p.city ?? null, p.certification ?? null));
+        }
+        const when = today();
+        for (const p of data.products) {
+          stmts.push(db.prepare(`INSERT INTO products (slug, name, category, principal_slug, tagline, form, packing, storage, withdrawal, per_basis, composition, indications, benefits, dosage, urdu, drap_enlistment, photo_url, featured, sort, status, kb_source, kb_synced_at, kb_notes)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'published',?,?,?)
+            ON CONFLICT(slug) DO UPDATE SET name=excluded.name, category=excluded.category, principal_slug=excluded.principal_slug, tagline=excluded.tagline, form=excluded.form, packing=excluded.packing,
+              storage=excluded.storage, withdrawal=excluded.withdrawal, per_basis=excluded.per_basis, composition=excluded.composition, indications=excluded.indications, benefits=excluded.benefits,
+              dosage=excluded.dosage, urdu=excluded.urdu, drap_enlistment=excluded.drap_enlistment, photo_url=excluded.photo_url, featured=excluded.featured, sort=excluded.sort,
+              kb_source=excluded.kb_source, kb_synced_at=excluded.kb_synced_at, kb_notes=excluded.kb_notes`)
+            .bind(p.slug, p.name, p.category ?? null, p.principal, p.tagline ?? null, p.form ?? null, p.packing ?? null, p.storage ?? null, p.withdrawal ?? null, p.per_basis ?? null,
+              JSON.stringify(p.composition ?? []), JSON.stringify(p.indications ?? []), JSON.stringify(p.benefits ?? []), JSON.stringify(p.dosage ?? []),
+              p.urdu ? JSON.stringify(p.urdu) : null, p.drap_enlistment ?? null, p.photo_url ?? null, p.featured ? 1 : 0, Number.isInteger(p.sort) ? p.sort : 100,
+              'ABS knowledge base: Meezab Z International', when, p.kb_notes ?? null));
+        }
+        await db.batch(stmts);
+        return Astro.redirect(`/admin/products?ok=1`, 303);
+      }
+    }
+  }
+}
+
+const rows = await all(`SELECT p.id, p.slug, p.name, p.packing, p.status, p.kb_synced_at, p.drap_enlistment, p.urdu IS NOT NULL AS has_urdu, pr.name AS principal
+  FROM products p JOIN principals pr ON pr.slug = p.principal_slug ORDER BY p.sort, p.name`);
+---
+<Admin title="Products" active="products" flash={message}>
+  <p class="notice">Products come from the ABS knowledge base and are approved there first. They cannot be written or edited here. You can hide a product, or import a new KB export file when something is approved.</p>
+  {error && <p class="notice" style="border-left-color:var(--bad)" role="alert">{error}</p>}
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>Product</th><th>Principal</th><th>Packing</th><th>Urdu</th><th>Synced from KB</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      {rows.map((p: any) => (
+        <tr>
+          <td><b>{p.name}</b><br /><small>/products/{p.slug}</small></td>
+          <td>{p.principal}</td><td>{p.packing}</td><td>{p.has_urdu ? 'Yes' : '—'}</td>
+          <td>{p.kb_synced_at ?? '—'}</td>
+          <td><span class={`tag ${p.status}`}>{p.status}</span></td>
+          <td>
+            <form class="inline" method="post">
+              <input type="hidden" name="action" value="status" />
+              <input type="hidden" name="id" value={p.id} />
+              <input type="hidden" name="status" value={p.status === 'published' ? 'draft' : 'published'} />
+              <button class="btn" type="submit">{p.status === 'published' ? 'Hide' : 'Show'}</button>
+              {p.status === 'published' && <a href={`/products/${p.slug}`} target="_blank" rel="noopener">View</a>}
+            </form>
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table></div>
+
+  <section class="panel" style="margin-top:22px">
+    <h2>Import a KB export</h2>
+    <p class="muted">Upload the approved products file (same format as <code>products.kb.json</code>). Existing products with the same web address are updated; new ones are added. The KB is not checked automatically, so only import files that came from the approved KB.</p>
+    <form method="post" enctype="multipart/form-data" class="inline">
+      <input type="hidden" name="action" value="import" />
+      <input type="file" name="file" accept=".json,application/json" aria-label="KB export file" required />
+      <button class="btn primary" type="submit">Import</button>
+    </form>
+  </section>
+</Admin>

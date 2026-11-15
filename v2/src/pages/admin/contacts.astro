@@ -1,0 +1,97 @@
+---
+export const prerender = false;
+import Admin from '../../layouts/Admin.astro';
+import { all, getDB } from '../../lib/db';
+import { int, text, waDigits } from '../../lib/admin';
+
+const types = ['distributor', 'farmer', 'vet', 'supplier', 'candidate', 'other'];
+const q = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 80);
+
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const db = getDB();
+  const id = int(f, 'id');
+  const name = text(f, 'name', 120);
+  const type = types.includes(text(f, 'type', 20)) ? text(f, 'type', 20) : 'other';
+  const phone = text(f, 'phone', 30) || null;
+  const email = text(f, 'email', 160) || null;
+  const city = text(f, 'city', 80) || null;
+  const org = text(f, 'organisation', 120) || null;
+  const notes = text(f, 'notes', 2000) || null;
+  if (name.length >= 2) {
+    if (id) {
+      await db.prepare(`UPDATE contacts SET name=?, phone=?, whatsapp=?, email=?, city=?, organisation=?, type=?, notes=?, updated_at=datetime('now') WHERE id=?`)
+        .bind(name, phone, phone, email, city, org, type, notes, id).run();
+    } else {
+      await db.prepare(`INSERT INTO contacts (name, phone, whatsapp, email, city, organisation, type, notes) VALUES (?,?,?,?,?,?,?,?)`)
+        .bind(name, phone, phone, email, city, org, type, notes).run();
+    }
+  }
+  return Astro.redirect(`/admin/contacts?ok=1`, 303);
+}
+
+const like = `%${q}%`;
+const rows = await all(
+  `SELECT * FROM contacts WHERE (? = '' OR name LIKE ? OR phone LIKE ? OR email LIKE ? OR city LIKE ? OR organisation LIKE ?)
+   ORDER BY created_at DESC, id DESC LIMIT 200`,
+  q, like, like, like, like, like,
+);
+---
+<Admin title="Contacts" active="contacts" flash={Astro.url.searchParams.get('ok') ? 'Saved.' : null}>
+  <form class="toolbar" method="get">
+    <input name="q" value={q} placeholder="Search name, phone, email, city" aria-label="Search contacts" style="max-width:340px" />
+    <button class="btn" type="submit">Search</button>
+    {q && <a href="/admin/contacts">Clear</a>}
+  </form>
+
+  <details class="panel">
+    <summary>Add a contact</summary>
+    <form method="post" style="margin-top:14px">
+      <div class="fields">
+        <div><label for="n-name">Name</label><input id="n-name" name="name" required maxlength="120" /></div>
+        <div><label for="n-phone">Phone / WhatsApp</label><input id="n-phone" name="phone" maxlength="30" /></div>
+        <div><label for="n-email">Email</label><input id="n-email" name="email" type="email" maxlength="160" /></div>
+        <div><label for="n-city">City</label><input id="n-city" name="city" maxlength="80" /></div>
+        <div><label for="n-org">Organisation</label><input id="n-org" name="organisation" maxlength="120" /></div>
+        <div><label for="n-type">Type</label><select id="n-type" name="type">{types.map((t) => <option value={t}>{t}</option>)}</select></div>
+        <div class="wide"><label for="n-notes">Notes</label><textarea id="n-notes" name="notes" maxlength="2000"></textarea></div>
+      </div>
+      <button class="btn primary" type="submit">Add contact</button>
+    </form>
+  </details>
+
+  {rows.length === 0 ? <p class="empty">No contacts found.</p> : (
+    <div class="table-wrap"><table>
+      <thead><tr><th>Name</th><th>Reach</th><th>Type</th><th>Edit</th></tr></thead>
+      <tbody>
+        {rows.map((c: any) => (
+          <tr>
+            <td><b>{c.name}</b>{c.organisation && <><br /><small>{c.organisation}</small></>}{c.city && <><br /><small>{c.city}</small></>}</td>
+            <td>
+              {c.phone && <><a href={`tel:${c.phone}`}>{c.phone}</a> · <a href={`https://wa.me/${waDigits(c.phone)}`} target="_blank" rel="noopener">WhatsApp</a><br /></>}
+              {c.email && <a href={`mailto:${c.email}`}>{c.email}</a>}
+            </td>
+            <td><span class="tag">{c.type}</span></td>
+            <td>
+              <details><summary>Edit</summary>
+                <form method="post" style="margin-top:10px">
+                  <input type="hidden" name="id" value={c.id} />
+                  <div class="fields">
+                    <div><label for={`e-name-${c.id}`}>Name</label><input id={`e-name-${c.id}`} name="name" value={c.name} required maxlength="120" /></div>
+                    <div><label for={`e-phone-${c.id}`}>Phone</label><input id={`e-phone-${c.id}`} name="phone" value={c.phone ?? ''} maxlength="30" /></div>
+                    <div><label for={`e-email-${c.id}`}>Email</label><input id={`e-email-${c.id}`} name="email" type="email" value={c.email ?? ''} maxlength="160" /></div>
+                    <div><label for={`e-city-${c.id}`}>City</label><input id={`e-city-${c.id}`} name="city" value={c.city ?? ''} maxlength="80" /></div>
+                    <div><label for={`e-org-${c.id}`}>Organisation</label><input id={`e-org-${c.id}`} name="organisation" value={c.organisation ?? ''} maxlength="120" /></div>
+                    <div><label for={`e-type-${c.id}`}>Type</label><select id={`e-type-${c.id}`} name="type">{types.map((t) => <option value={t} selected={t === c.type}>{t}</option>)}</select></div>
+                    <div class="wide"><label for={`e-notes-${c.id}`}>Notes</label><textarea id={`e-notes-${c.id}`} name="notes" maxlength="2000" style="min-height:70px">{c.notes ?? ''}</textarea></div>
+                  </div>
+                  <button class="btn primary" type="submit">Save</button>
+                </form>
+              </details>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table></div>
+  )}
+</Admin>

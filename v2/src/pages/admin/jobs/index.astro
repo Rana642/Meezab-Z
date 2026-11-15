@@ -1,0 +1,26 @@
+---
+export const prerender = false;
+import Admin from '../../../layouts/Admin.astro';
+import { all } from '../../../lib/db';
+
+const rows = await all(`SELECT id, slug, title, location, job_type, status, posted_at, closes_at FROM jobs ORDER BY COALESCE(posted_at, created_at) DESC, id DESC LIMIT 200`);
+---
+<Admin title="Careers" active="jobs" flash={Astro.url.searchParams.get('ok') ? 'Saved.' : null}>
+  <div class="toolbar"><a class="on" href="/admin/jobs/edit">New position</a></div>
+  {rows.length === 0 ? <p class="empty">No positions yet. Create the first one.</p> : (
+    <div class="table-wrap"><table>
+      <thead><tr><th>Position</th><th>Location</th><th>Type</th><th>Status</th><th>Closes</th><th></th></tr></thead>
+      <tbody>
+        {rows.map((j: any) => (
+          <tr>
+            <td><b>{j.title}</b><br /><small>/careers/{j.slug}</small></td>
+            <td>{j.location ?? ''}</td><td>{j.job_type ?? ''}</td>
+            <td><span class={`tag ${j.status}`}>{j.status}</span></td>
+            <td>{j.closes_at ?? ''}</td>
+            <td><a href={`/admin/jobs/edit?id=${j.id}`}>Edit</a>{j.status === 'open' && <> · <a href={`/careers/${j.slug}`} target="_blank" rel="noopener">View</a></>}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table></div>
+  )}
+</Admin>

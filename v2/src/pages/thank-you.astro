@@ -1,0 +1,16 @@
+---
+import Base from '../layouts/Base.astro';
+import { waLink, WA_GLYPH } from '../lib/ui';
+---
+<Base title="Thank you — Meezab Z. International" description="We have received your message." active="contact">
+  <Fragment slot="head"><meta name="robots" content="noindex" /></Fragment>
+  <section class="section"><div class="container" style="max-width:640px;text-align:center">
+    <p class="eyebrow">Message received</p>
+    <h1>Thank you</h1>
+    <p style="color:var(--muted);font-size:1.08rem">We have received your details and will contact you soon.</p>
+    <p style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center">
+      <a class="btn btn-wa btn-lg" href={waLink('Hi Meezab Z., I just sent a message on your website.')} target="_blank" rel="noopener"><Fragment set:html={WA_GLYPH} /><span>Continue on WhatsApp</span></a>
+      <a class="btn btn-outline btn-lg" href="/">Back to home</a>
+    </p>
+  </div></section>
+</Base>

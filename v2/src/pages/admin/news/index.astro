@@ -1,0 +1,28 @@
+---
+export const prerender = false;
+import Admin from '../../../layouts/Admin.astro';
+import { all } from '../../../lib/db';
+import { shortDate } from '../../../lib/admin';
+
+const rows = await all(`SELECT id, slug, title, category, status, published_at, updated_at FROM news ORDER BY COALESCE(published_at, updated_at) DESC, id DESC LIMIT 200`);
+const ok = Astro.url.searchParams.get('ok');
+---
+<Admin title="News" active="news" flash={ok ? 'Saved.' : null}>
+  <div class="toolbar"><a class="on" href="/admin/news/edit">New post</a></div>
+  {rows.length === 0 ? <p class="empty">No posts yet. Create the first one.</p> : (
+    <div class="table-wrap"><table>
+      <thead><tr><th>Title</th><th>Category</th><th>Status</th><th>Published</th><th></th></tr></thead>
+      <tbody>
+        {rows.map((n: any) => (
+          <tr>
+            <td><b>{n.title}</b><br /><small>/news/{n.slug}</small></td>
+            <td>{n.category ?? ''}</td>
+            <td><span class={`tag ${n.status}`}>{n.status}</span></td>
+            <td>{n.published_at ?? ''}</td>
+            <td><a href={`/admin/news/edit?id=${n.id}`}>Edit</a>{n.status === 'published' && <> · <a href={`/news/${n.slug}`} target="_blank" rel="noopener">View</a></>}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table></div>
+  )}
+</Admin>

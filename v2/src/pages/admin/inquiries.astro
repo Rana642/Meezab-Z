@@ -1,0 +1,77 @@
+---
+export const prerender = false;
+import Admin from '../../layouts/Admin.astro';
+import { all, first, getDB } from '../../lib/db';
+import { int, text, waDigits, shortDate } from '../../lib/admin';
+
+const statuses = ['new', 'replied', 'closed'];
+const filter = statuses.includes(Astro.url.searchParams.get('status') ?? '') ? (Astro.url.searchParams.get('status') as string) : 'all';
+
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const id = int(f, 'id');
+  const action = text(f, 'action', 20);
+  const db = getDB();
+  if (id && action === 'status') {
+    const status = text(f, 'status', 20);
+    if (statuses.includes(status)) await db.prepare(`UPDATE inquiries SET status = ? WHERE id = ?`).bind(status, id).run();
+  }
+  if (id && action === 'lead') {
+    const inq: any = await first(`SELECT contact_id FROM inquiries WHERE id = ?`, id);
+    const has: any = await first(`SELECT id FROM leads WHERE inquiry_id = ?`, id);
+    if (inq && !has) {
+      await db.prepare(`INSERT INTO leads (contact_id, inquiry_id, stage, source) VALUES (?, ?, 'new', 'inquiry')`).bind(inq.contact_id, id).run();
+    }
+  }
+  return Astro.redirect(`/admin/inquiries?status=${filter}&ok=1`, 303);
+}
+
+const rows = await all(
+  `SELECT i.*, (SELECT id FROM leads l WHERE l.inquiry_id = i.id LIMIT 1) AS lead_id
+   FROM inquiries i WHERE (? = 'all' OR i.status = ?) ORDER BY i.created_at DESC, i.id DESC LIMIT 200`,
+  filter,
+  filter,
+);
+const labels: Record<string, string> = { contact_form: 'Contact form', distributor_form: 'Distributor application', product_page: 'Product page', career_form: 'Career form', whatsapp: 'WhatsApp', other: 'Other' };
+---
+<Admin title="Inquiries" active="inquiries" flash={Astro.url.searchParams.get('ok') ? 'Saved.' : null}>
+  <div class="toolbar">
+    {['all', ...statuses].map((s) => <a href={`/admin/inquiries?status=${s}`} class={s === filter ? 'on' : undefined}>{s === 'all' ? 'All' : s[0].toUpperCase() + s.slice(1)}</a>)}
+  </div>
+  {rows.length === 0 ? <p class="empty">Nothing here yet.</p> : (
+    <div class="table-wrap"><table>
+      <thead><tr><th>When</th><th>From</th><th>Message</th><th>Type</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        {rows.map((r: any) => (
+          <tr>
+            <td>{shortDate(r.created_at)}</td>
+            <td>
+              <b>{r.name}</b><br />
+              <a href={`tel:${r.phone}`}>{r.phone}</a> · <a href={`https://wa.me/${waDigits(r.phone)}`} target="_blank" rel="noopener">WhatsApp</a>
+              {r.email && <><br /><a href={`mailto:${r.email}`}>{r.email}</a></>}
+              {r.city && <><br /><small>{r.city}</small></>}
+            </td>
+            <td><div class="msg">{r.message ?? ''}</div>{r.product_slug && <small>Product: {r.product_slug}</small>}</td>
+            <td>{labels[r.source] ?? r.source}</td>
+            <td><span class={`tag ${r.status}`}>{r.status}</span></td>
+            <td>
+              <form class="inline" method="post">
+                <input type="hidden" name="id" value={r.id} />
+                <input type="hidden" name="action" value="status" />
+                <select name="status" aria-label="Status">{statuses.map((s) => <option value={s} selected={s === r.status}>{s}</option>)}</select>
+                <button class="btn" type="submit">Save</button>
+              </form>
+              {r.lead_id ? <small>Lead #{r.lead_id} · <a href="/admin/leads">open</a></small> : (
+                <form class="inline" method="post" style="margin-top:6px">
+                  <input type="hidden" name="id" value={r.id} />
+                  <input type="hidden" name="action" value="lead" />
+                  <button class="btn" type="submit">Make lead</button>
+                </form>
+              )}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table></div>
+  )}
+</Admin>

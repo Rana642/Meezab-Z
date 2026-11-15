@@ -1,0 +1,9 @@
+---
+import Base from '../layouts/Base.astro';
+import body from '../content-html/gallery.html?raw';
+import head from '../content-html/gallery.head.html?raw';
+---
+<Base title={'Gallery — Meezab Z. International'} description={'Photos from the field — farm visits, certified products and the Meezab Z. International team.'} bodyClass={''} active="gallery">
+  <Fragment slot="head" set:html={head} />
+  <Fragment set:html={body} />
+</Base>

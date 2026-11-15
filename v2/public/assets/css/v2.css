@@ -1,0 +1,15 @@
+/* V2 design rule: everything is sharp and rectangular. No pills, no rounded corners, no circles. */
+*,
+*::before,
+*::after {
+  border-radius: 0 !important;
+}
+
+/* Forms */
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.consent { display: flex; gap: 10px; align-items: flex-start; font-size: .88rem; color: var(--muted); margin: 6px 0 18px; }
+.consent input { width: auto; margin-top: 4px; flex: none; }
+.form-status { min-height: 1.4em; margin: 14px 0 0; font-weight: 600; }
+.form-status.ok { color: var(--teal); }
+.form-status.err { color: #B42318; }
+.form-status a { margin-left: 6px; font-weight: 700; text-decoration: underline; }

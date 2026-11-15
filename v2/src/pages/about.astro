@@ -1,0 +1,9 @@
+---
+import Base from '../layouts/Base.astro';
+import body from '../content-html/about.html?raw';
+import head from '../content-html/about.head.html?raw';
+---
+<Base title={'About — Meezab Z. International'} description={'Meezab Z. International is an importer and distributor of internationally certified animal-health products, currently specialising in poultry. Founded 2014 in Multan.'} bodyClass={''} active="about">
+  <Fragment slot="head" set:html={head} />
+  <Fragment set:html={body} />
+</Base>

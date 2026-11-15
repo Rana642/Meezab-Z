@@ -1,0 +1,9 @@
+---
+import Base from '../layouts/Base.astro';
+import body from '../content-html/network.html?raw';
+import head from '../content-html/network.head.html?raw';
+---
+<Base title={'Distribution Network — Meezab Z. International'} description={'Meezab Z. International serves 100+ areas across Punjab, Sindh and Balochistan, with Khyber Pakhtunkhwa upcoming. Headquartered in Multan.'} bodyClass={''} active="network">
+  <Fragment slot="head" set:html={head} />
+  <Fragment set:html={body} />
+</Base>

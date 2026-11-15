@@ -1,0 +1,58 @@
+---
+export const prerender = false;
+import Base from '../../layouts/Base.astro';
+import { all } from '../../lib/db';
+import { formatDate } from '../../lib/ui';
+
+const jobs = await all(
+  `SELECT slug, title, location, job_type, department, summary, posted_at FROM jobs
+   WHERE status = 'open' ORDER BY posted_at DESC, id DESC`,
+);
+const contactEmail = 'info@meezabz.com';
+---
+<Base title="Careers — Meezab Z. International" description="Open positions at Meezab Z. International, importer and distributor of certified animal-health products in Pakistan." active="careers">
+  <section class="page-hero"><p class="eyebrow">Careers</p>
+    <div class="container"><h1>Work with Meezab Z.</h1>
+    <p>Join a team that connects Pakistani farms with certified animal-health science.</p></div>
+  </section>
+
+  <section class="section"><div class="container" style="max-width:880px">
+    {jobs.length === 0 ? (
+      <div class="empty-state">
+        <h2>No open positions right now</h2>
+        <p>You can still send your CV and the role you are interested in to <a href={`mailto:${contactEmail}`}>{contactEmail}</a>. We will keep it on file.</p>
+      </div>
+    ) : (
+      <div class="job-list">
+        {jobs.map((j: any) => (
+          <a class="job-card" href={`/careers/${j.slug}`}>
+            <span class="job-main">
+              <span class="job-title">{j.title}</span>
+              <span class="job-meta">
+                {j.location && <span>Location: {j.location}</span>}
+                {j.job_type && <span>Job type: {j.job_type}</span>}
+                {j.department && <span>Department: {j.department}</span>}
+              </span>
+              {j.summary && <span class="job-summary">{j.summary}</span>}
+            </span>
+            <span class="job-go">Job specifications <span aria-hidden="true">→</span>{j.posted_at && <small>Posted {formatDate(j.posted_at)}</small>}</span>
+          </a>
+        ))}
+      </div>
+    )}
+    <p class="job-help">Need help? Get in touch at <a href={`mailto:${contactEmail}`}>{contactEmail}</a>.</p>
+  </div></section>
+
+  <style is:global>
+    .job-list { display: grid; gap: 16px; }
+    .job-card { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px 24px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px; color: inherit; box-shadow: var(--shadow-sm); transition: transform .18s ease, box-shadow .22s ease; }
+    .job-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+    .job-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1 1 320px; }
+    .job-title { font-size: 1.15rem; font-weight: 800; color: var(--deep); }
+    .job-meta { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--muted); font-size: .92rem; }
+    .job-summary { color: var(--ink); font-size: .95rem; }
+    .job-go { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-weight: 700; color: var(--teal); }
+    .job-go small { font-weight: 500; color: var(--muted); }
+    .job-help { text-align: center; color: var(--muted); margin-top: 34px; }
+  </style>
+</Base>

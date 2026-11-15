@@ -1,0 +1,9 @@
+---
+import Base from '../layouts/Base.astro';
+import body from '../content-html/privacy.html?raw';
+import head from '../content-html/privacy.head.html?raw';
+---
+<Base title={'Privacy Policy — Meezab Z. International'} description={'Privacy Policy for Meezab Z. International.'} bodyClass={''} active="privacy">
+  <Fragment slot="head" set:html={head} />
+  <Fragment set:html={body} />
+</Base>

@@ -1,0 +1,69 @@
+---
+export const prerender = false;
+import Admin from '../../../layouts/Admin.astro';
+import { first, getDB } from '../../../lib/db';
+import { int, text, slugify, dateOrNull, httpsOrNull, today } from '../../../lib/admin';
+
+const id = Number(Astro.url.searchParams.get('id')) || 0;
+let error = '';
+
+async function uniqueSlug(base: string, selfId: number) {
+  let slug = base || 'post';
+  let n = 2;
+  while (await first(`SELECT id FROM news WHERE slug = ? AND id <> ?`, slug, selfId)) slug = `${base}-${n++}`;
+  return slug;
+}
+
+let item: any = id ? await first(`SELECT * FROM news WHERE id = ?`, id) : null;
+if (id && !item) return Astro.redirect('/admin/news', 303);
+
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const title = text(f, 'title', 160);
+  const status = text(f, 'status', 20) === 'published' ? 'published' : 'draft';
+  const coverRaw = text(f, 'cover_url', 500);
+  const cover = coverRaw ? httpsOrNull(coverRaw) : null;
+  const data = {
+    title,
+    slug: await uniqueSlug(slugify(text(f, 'slug', 80) || title), id),
+    category: text(f, 'category', 60) || null,
+    excerpt: text(f, 'excerpt', 300) || null,
+    body: text(f, 'body', 20000) || null,
+    cover_url: cover,
+    published_at: dateOrNull(text(f, 'published_at', 10)) ?? (status === 'published' ? today() : null),
+    status,
+  };
+  if (title.length < 3) error = 'Please enter a title.';
+  else if (coverRaw && !cover) error = 'The cover image link must start with https://';
+  else {
+    const db = getDB();
+    if (id) {
+      await db.prepare(`UPDATE news SET title=?, slug=?, category=?, excerpt=?, body=?, cover_url=?, published_at=?, status=?, updated_at=datetime('now') WHERE id=?`)
+        .bind(data.title, data.slug, data.category, data.excerpt, data.body, data.cover_url, data.published_at, data.status, id).run();
+    } else {
+      await db.prepare(`INSERT INTO news (title, slug, category, excerpt, body, cover_url, published_at, status) VALUES (?,?,?,?,?,?,?,?)`)
+        .bind(data.title, data.slug, data.category, data.excerpt, data.body, data.cover_url, data.published_at, data.status).run();
+    }
+    return Astro.redirect('/admin/news?ok=1', 303);
+  }
+  item = { ...data, id };
+}
+const v = (k: string) => item?.[k] ?? '';
+---
+<Admin title={id ? 'Edit post' : 'New post'} active="news">
+  {error && <p class="notice" role="alert">{error}</p>}
+  <form method="post" class="panel">
+    <div class="fields">
+      <div class="wide"><label for="title">Title</label><input id="title" name="title" value={v('title')} required maxlength="160" /></div>
+      <div><label for="category">Category</label><input id="category" name="category" value={v('category')} maxlength="60" placeholder="e.g. Company news" /></div>
+      <div><label for="published_at">Publish date</label><input id="published_at" name="published_at" type="date" value={v('published_at')} /></div>
+      <div><label for="status">Status</label><select id="status" name="status"><option value="draft" selected={v('status') !== 'published'}>Draft (hidden)</option><option value="published" selected={v('status') === 'published'}>Published</option></select></div>
+      <div><label for="slug">Web address</label><input id="slug" name="slug" value={v('slug')} maxlength="80" placeholder="auto from title" /></div>
+      <div class="wide"><label for="cover_url">Cover image link (https)</label><input id="cover_url" name="cover_url" value={v('cover_url')} maxlength="500" placeholder="https://..." /></div>
+      <div class="wide"><label for="excerpt">Short summary</label><textarea id="excerpt" name="excerpt" maxlength="300" style="min-height:70px">{v('excerpt')}</textarea></div>
+      <div class="wide"><label for="body">Text (leave a blank line between paragraphs)</label><textarea id="body" name="body" maxlength="20000" style="min-height:240px">{v('body')}</textarea></div>
+    </div>
+    <button class="btn primary" type="submit">Save</button>
+    <a class="btn" href="/admin/news">Cancel</a>
+  </form>
+</Admin>

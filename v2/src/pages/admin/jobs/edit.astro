@@ -1,0 +1,80 @@
+---
+export const prerender = false;
+import Admin from '../../../layouts/Admin.astro';
+import { first, getDB } from '../../../lib/db';
+import { text, slugify, dateOrNull, today } from '../../../lib/admin';
+
+const id = Number(Astro.url.searchParams.get('id')) || 0;
+let error = '';
+const statuses = ['draft', 'open', 'closed'];
+
+async function uniqueSlug(base: string, selfId: number) {
+  let slug = base || 'position';
+  let n = 2;
+  while (await first(`SELECT id FROM jobs WHERE slug = ? AND id <> ?`, slug, selfId)) slug = `${base}-${n++}`;
+  return slug;
+}
+
+let item: any = id ? await first(`SELECT * FROM jobs WHERE id = ?`, id) : null;
+if (id && !item) return Astro.redirect('/admin/jobs', 303);
+
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const title = text(f, 'title', 160);
+  const status = statuses.includes(text(f, 'status', 10)) ? text(f, 'status', 10) : 'draft';
+  const applyEmail = text(f, 'apply_email', 160);
+  const data = {
+    title,
+    slug: await uniqueSlug(slugify(text(f, 'slug', 80) || title), id),
+    location: text(f, 'location', 120) || null,
+    job_type: text(f, 'job_type', 60) || null,
+    department: text(f, 'department', 80) || null,
+    summary: text(f, 'summary', 300) || null,
+    description: text(f, 'description', 20000) || null,
+    apply_email: applyEmail || null,
+    posted_at: dateOrNull(text(f, 'posted_at', 10)) ?? (status === 'open' ? today() : null),
+    closes_at: dateOrNull(text(f, 'closes_at', 10)),
+    status,
+  };
+  if (title.length < 3) error = 'Please enter the position title.';
+  else if (applyEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(applyEmail)) error = 'Please enter a valid email address for applications.';
+  else {
+    const db = getDB();
+    if (id) {
+      await db.prepare(`UPDATE jobs SET title=?, slug=?, location=?, job_type=?, department=?, summary=?, description=?, apply_email=?, posted_at=?, closes_at=?, status=?, updated_at=datetime('now') WHERE id=?`)
+        .bind(data.title, data.slug, data.location, data.job_type, data.department, data.summary, data.description, data.apply_email, data.posted_at, data.closes_at, data.status, id).run();
+    } else {
+      await db.prepare(`INSERT INTO jobs (title, slug, location, job_type, department, summary, description, apply_email, posted_at, closes_at, status) VALUES (?,?,?,?,?,?,?,?,?,?,?)`)
+        .bind(data.title, data.slug, data.location, data.job_type, data.department, data.summary, data.description, data.apply_email, data.posted_at, data.closes_at, data.status).run();
+    }
+    return Astro.redirect('/admin/jobs?ok=1', 303);
+  }
+  item = { ...data, id };
+}
+const v = (k: string) => item?.[k] ?? '';
+---
+<Admin title={id ? 'Edit position' : 'New position'} active="jobs">
+  {error && <p class="notice" role="alert">{error}</p>}
+  <form method="post" class="panel">
+    <div class="fields">
+      <div class="wide"><label for="title">Position title</label><input id="title" name="title" value={v('title')} required maxlength="160" /></div>
+      <div><label for="location">Location</label><input id="location" name="location" value={v('location')} maxlength="120" placeholder="e.g. Multan, Pakistan" /></div>
+      <div><label for="job_type">Job type</label><input id="job_type" name="job_type" value={v('job_type')} maxlength="60" placeholder="e.g. Full-time" /></div>
+      <div><label for="department">Department</label><input id="department" name="department" value={v('department')} maxlength="80" /></div>
+      <div><label for="status">Status</label>
+        <select id="status" name="status">
+          <option value="draft" selected={v('status') !== 'open' && v('status') !== 'closed'}>Draft (hidden)</option>
+          <option value="open" selected={v('status') === 'open'}>Open (shown on website)</option>
+          <option value="closed" selected={v('status') === 'closed'}>Closed (hidden)</option>
+        </select></div>
+      <div><label for="posted_at">Posted on</label><input id="posted_at" name="posted_at" type="date" value={v('posted_at')} /></div>
+      <div><label for="closes_at">Closes on</label><input id="closes_at" name="closes_at" type="date" value={v('closes_at')} /></div>
+      <div><label for="apply_email">Send applications to</label><input id="apply_email" name="apply_email" type="email" value={v('apply_email')} maxlength="160" placeholder="info@meezabz.com" /></div>
+      <div><label for="slug">Web address</label><input id="slug" name="slug" value={v('slug')} maxlength="80" placeholder="auto from title" /></div>
+      <div class="wide"><label for="summary">Short summary</label><textarea id="summary" name="summary" maxlength="300" style="min-height:70px">{v('summary')}</textarea></div>
+      <div class="wide"><label for="description">Job specifications (leave a blank line between paragraphs)</label><textarea id="description" name="description" maxlength="20000" style="min-height:240px">{v('description')}</textarea></div>
+    </div>
+    <button class="btn primary" type="submit">Save</button>
+    <a class="btn" href="/admin/jobs">Cancel</a>
+  </form>
+</Admin>

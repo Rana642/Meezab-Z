@@ -1,0 +1,9 @@
+---
+import Base from '../layouts/Base.astro';
+import body from '../content-html/distributors.html?raw';
+import head from '../content-html/distributors.head.html?raw';
+---
+<Base title={'Become a Distributor — Meezab Z. International'} description={'Join the Meezab Z. International distributor network and sell internationally certified poultry products across Pakistan. Demand-pull support, reliable supply, field help.'} bodyClass={''} active="distributors">
+  <Fragment slot="head" set:html={head} />
+  <Fragment set:html={body} />
+</Base>

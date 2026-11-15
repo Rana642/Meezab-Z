@@ -1,0 +1,208 @@
+---
+export const prerender = false;
+import Base from '../../layouts/Base.astro';
+import { all, first, parseJSON } from '../../lib/db';
+import { waLink, WA_GLYPH, principalBadge, PRINCIPAL_SHORT, CHECK_ICON } from '../../lib/ui';
+
+const { slug } = Astro.params;
+const row: any = await first(
+  `SELECT p.*, pr.name AS principal_name, pr.country, pr.certification
+   FROM products p JOIN principals pr ON pr.slug = p.principal_slug
+   WHERE p.slug = ? AND p.status = 'published'`,
+  slug,
+);
+if (!row) {
+  return new Response('Product not found', { status: 404 });
+}
+
+const composition: { n: string; a: string; sub?: boolean }[] = parseJSON(row.composition, []);
+const indications: string[] = parseJSON(row.indications, []);
+const benefits: string[] = parseJSON(row.benefits, []);
+const dosage: { who: string; text: string }[] = parseJSON(row.dosage, []);
+const urdu: any = parseJSON(row.urdu, null);
+const related: any[] = await all(
+  `SELECT slug, name, tagline, photo_url, principal_slug FROM products
+   WHERE principal_slug = ? AND slug <> ? AND status = 'published' ORDER BY sort LIMIT 2`,
+  row.principal_slug,
+  row.slug,
+);
+const principalShort = PRINCIPAL_SHORT[row.principal_slug] ?? row.principal_name;
+const orderLink = waLink(`Hi Meezab Z., I'd like to order ${row.name}.`);
+const description = `${row.name}: ${row.tagline} Composition, indications and dosage from the manufacturer's literature.`;
+const hasUrdu = urdu && Array.isArray(urdu.points) && urdu.points.length > 0;
+---
+<Base title={`${row.name} — Meezab Z. International`} description={description} active="products">
+  <Fragment slot="head">
+    {hasUrdu && <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" />}
+  </Fragment>
+
+  <section class="section" style="padding-bottom:0"><div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a> · <a href="/products">Products</a> · {row.name}</nav>
+  </div></section>
+
+  <section class="section"><div class="container pd-grid">
+    <div>
+      <p class="eyebrow">{row.category}</p>
+      <h1 style="font-size:clamp(1.8rem,4vw,2.6rem)">{row.name}</h1>
+      <span class={`badge badge-${row.principal_slug}`}>{principalBadge(row.principal_slug, row.country, row.certification)}</span>
+      <p style="color:var(--muted);font-size:1.08rem;margin-top:16px">{row.tagline}</p>
+
+      {dosage.length > 0 && (
+        <div class="dosage-card">
+          <h3>Dosage</h3>
+          {dosage.map((d) => (
+            <p>{d.who ? <strong>{d.who}: </strong> : null}{d.text}</p>
+          ))}
+        </div>
+      )}
+
+      <div style="display:flex;flex-wrap:wrap;gap:12px">
+        <a class="btn btn-wa btn-lg" href={orderLink} target="_blank" rel="noopener"><Fragment set:html={WA_GLYPH} /><span>Order on WhatsApp</span></a>
+        <a class="btn btn-outline" href={`/principal-${row.principal_slug}`}>View principal <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+    <div>
+      <div class="pd-hero-thumb"><img src={row.photo_url} alt={row.name} loading="eager" /></div>
+      <div class="meta-grid">
+        <div class="card"><h4>Packing</h4><p>{row.packing}</p></div>
+        <div class="card"><h4>Form</h4><p>{row.form}</p></div>
+        <div class="card"><h4>Principal</h4><p><a href={`/principal-${row.principal_slug}`}>{principalShort}</a> · {row.certification}</p></div>
+        {row.storage && <div class="card"><h4>Storage</h4><p>{row.storage}</p></div>}
+        {row.withdrawal && <div class="card"><h4>Withdrawal period</h4><p>{row.withdrawal}</p></div>}
+        {row.drap_enlistment && <div class="card"><h4>DRAP enlistment no.</h4><p>{row.drap_enlistment}<br /><small>As printed on the pack</small></p></div>}
+      </div>
+    </div>
+  </div></section>
+
+  <section class="section wash"><div class="container">
+    <div class="section-head left">
+      <p class="eyebrow">Product brief</p>
+      <h2 class="h2">What it is and how it is used</h2>
+      {hasUrdu && (
+        <div class="lang-tabs" role="tablist" aria-label="Language">
+          <button type="button" class="lang-tab active" id="tab-en" role="tab" aria-selected="true" aria-controls="panel-en">English</button>
+          <button type="button" class="lang-tab" id="tab-ur" role="tab" aria-selected="false" aria-controls="panel-ur" lang="ur">اردو</button>
+        </div>
+      )}
+    </div>
+
+    <div id="panel-en" class="lang-panel" role="tabpanel" aria-labelledby="tab-en">
+      <h3>Composition <span class="basis">{row.per_basis}</span></h3>
+      <table class="comp-table">
+        <thead><tr><th>Ingredient</th><th>Amount</th></tr></thead>
+        <tbody>
+          {composition.map((c) => (
+            <tr class={c.sub ? 'sub' : undefined}><td>{c.n}</td><td>{c.a}</td></tr>
+          ))}
+        </tbody>
+      </table>
+
+      <h3 class="block-h">Indications</h3>
+      <ul class="brief-list">{indications.map((t) => <li>{t}</li>)}</ul>
+
+      {benefits.length > 0 && (
+        <>
+          <h3 class="block-h">Benefits</h3>
+          <ul class="brief-list">{benefits.map((t) => <li>{t}</li>)}</ul>
+        </>
+      )}
+    </div>
+
+    {hasUrdu && (
+      <div id="panel-ur" class="lang-panel urdu" role="tabpanel" aria-labelledby="tab-ur" lang="ur" dir="rtl">
+        {urdu.title && <h3 class="ur-title">{urdu.title}</h3>}
+        {urdu.highlights?.length > 0 && (
+          <div class="ur-highlights">
+            {urdu.highlights.map((t: string) => <p>{t}</p>)}
+          </div>
+        )}
+        {urdu.heading && <h4 class="ur-heading">{urdu.heading}</h4>}
+        <ol class="ur-points">
+          {urdu.points.map((t: string, i: number) => (
+            <li>{t}{urdu.urdu_only_points?.includes(i + 1) && <span class="ur-only" lang="en" dir="ltr">Urdu brochure only</span>}</li>
+          ))}
+        </ol>
+        {urdu.dosage?.length > 0 && (
+          <>
+            {urdu.dosage_heading && <h4 class="ur-heading">{urdu.dosage_heading}</h4>}
+            <ul class="ur-dosage">{urdu.dosage.map((t: string) => <li>{t}</li>)}</ul>
+          </>
+        )}
+        <p class="ur-note" lang="en" dir="ltr">Urdu text is copied word for word from the original product brochure.</p>
+      </div>
+    )}
+
+    <p class="disclaimer">
+      This information comes from the manufacturer's product literature and pack label. Use as directed on the label or by a
+      qualified veterinarian. Veterinary use only. Not for human use.
+    </p>
+  </div></section>
+
+  {related.length > 0 && (
+    <section class="section"><div class="container">
+      <div class="section-head"><p class="eyebrow">From the same principal</p><h2 class="h2">More from {principalShort}</h2></div>
+      <div class="grid grid-3" style="grid-template-columns:repeat(2,1fr);max-width:740px;margin:0 auto">
+        {related.map((p) => (
+          <a class="product-card" href={`/products/${p.slug}`} data-cat={p.principal_slug}>
+            <span class="product-thumb"><img src={p.photo_url} alt={p.name} loading="lazy" /></span>
+            <span class="product-body">
+              <span class="product-name">{p.name}</span>
+              <span class="product-what">{p.tagline}</span>
+            </span>
+            <span class="product-go">View product <span aria-hidden="true">→</span></span>
+          </a>
+        ))}
+      </div>
+    </div></section>
+  )}
+
+  <section class="cta-band">
+    <div class="container cta-in">
+      <h2>Need {row.name} for your flock?</h2>
+      <p>Message us to order, check availability, or get guidance for your situation.</p>
+      <div class="btn-row">
+        <a class="btn btn-wa btn-lg" href={orderLink} target="_blank" rel="noopener"><Fragment set:html={WA_GLYPH} /><span>WhatsApp Us Now</span></a>
+        <a class="btn btn-outline btn-lg" href="/distributors">Become a Distributor</a>
+      </div>
+    </div>
+  </section>
+
+  <style is:global>
+    .lang-tabs { display: inline-flex; gap: 6px; margin-top: 14px; padding: 4px; border: 1px solid var(--line); border-radius: 0; background: #fff; }
+    .lang-tab { border: 0; background: transparent; color: var(--deep); font: inherit; font-weight: 600; padding: 8px 20px; border-radius: 0; cursor: pointer; }
+    .lang-tab.active { background: var(--teal); color: #fff; }
+    .lang-panel h3 { margin: 0 0 10px; font-size: 1.2rem; }
+    .lang-panel .basis { font-weight: 500; font-size: .9rem; color: var(--muted); margin-left: 8px; }
+    .lang-panel .block-h { margin-top: 30px; }
+    .comp-table tr.sub td:first-child { padding-left: 38px; font-weight: 500; }
+    .brief-list { margin: 0; padding-left: 22px; display: grid; gap: 10px; color: var(--ink); }
+    .lang-panel + .lang-panel { margin-top: 34px; padding-top: 30px; border-top: 1px solid var(--line); }
+    .js-on .lang-panel[hidden] { display: none; }
+    .urdu { font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Urdu Typesetting', serif; font-size: 1.12rem; line-height: 2.5; color: var(--ink); }
+    .urdu .ur-title { font-size: 1.5rem; line-height: 2.2; color: var(--deep); margin: 0 0 8px; }
+    .urdu .ur-heading { font-size: 1.15rem; line-height: 2.2; color: var(--teal); margin: 18px 0 4px; }
+    .urdu .ur-points, .urdu .ur-dosage { margin: 0; padding: 0 28px 0 0; display: grid; gap: 6px; }
+    .urdu .ur-highlights { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px 18px; margin: 10px 0; }
+    .urdu .ur-highlights p { margin: 0; }
+    .urdu .ur-only, .urdu .ur-note { font-family: Inter, system-ui, sans-serif; font-size: .72rem; line-height: 1.4; font-weight: 700; color: var(--muted); }
+    .urdu .ur-only { display: inline-block; margin-right: 10px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 0; vertical-align: middle; }
+    .urdu .ur-note { margin: 14px 0 0; font-weight: 500; }
+  </style>
+
+  <script is:inline>
+    (function () {
+      var en = document.getElementById('panel-en'), ur = document.getElementById('panel-ur');
+      var tEn = document.getElementById('tab-en'), tUr = document.getElementById('tab-ur');
+      if (!en || !ur || !tEn || !tUr) return;
+      function show(lang) {
+        var isUr = lang === 'ur';
+        en.hidden = isUr; ur.hidden = !isUr;
+        tEn.classList.toggle('active', !isUr); tUr.classList.toggle('active', isUr);
+        tEn.setAttribute('aria-selected', String(!isUr)); tUr.setAttribute('aria-selected', String(isUr));
+      }
+      tEn.addEventListener('click', function () { show('en'); });
+      tUr.addEventListener('click', function () { show('ur'); });
+      show('en');
+    })();
+  </script>
+</Base>

@@ -1,0 +1,70 @@
+---
+export const prerender = false;
+import Admin from '../../layouts/Admin.astro';
+import { all, getDB } from '../../lib/db';
+import { int, text, dateOrNull, waDigits, shortDate } from '../../lib/admin';
+
+const stages = ['new', 'contacted', 'interested', 'won', 'lost'];
+const filter = stages.includes(Astro.url.searchParams.get('stage') ?? '') ? (Astro.url.searchParams.get('stage') as string) : 'all';
+const dueOnly = Astro.url.searchParams.get('due') === '1';
+
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const id = int(f, 'id');
+  const stage = text(f, 'stage', 20);
+  if (id && stages.includes(stage)) {
+    await getDB()
+      .prepare(`UPDATE leads SET stage = ?, owner = ?, notes = ?, next_follow_up = ?, updated_at = datetime('now') WHERE id = ?`)
+      .bind(stage, text(f, 'owner', 80) || null, text(f, 'notes', 2000) || null, dateOrNull(text(f, 'next_follow_up', 10)), id)
+      .run();
+  }
+  return Astro.redirect(`/admin/leads?stage=${filter}&ok=1`, 303);
+}
+
+const rows = await all(
+  `SELECT l.*, c.name, c.phone, c.email, c.city, c.type
+   FROM leads l LEFT JOIN contacts c ON c.id = l.contact_id
+   WHERE (? = 'all' OR l.stage = ?)
+     AND (? = 0 OR (l.next_follow_up IS NOT NULL AND l.next_follow_up <= date('now') AND l.stage IN ('new','contacted','interested')))
+   ORDER BY (l.next_follow_up IS NULL), l.next_follow_up, l.created_at DESC LIMIT 200`,
+  filter,
+  filter,
+  dueOnly ? 1 : 0,
+);
+---
+<Admin title="Leads" active="leads" flash={Astro.url.searchParams.get('ok') ? 'Saved.' : null}>
+  <div class="toolbar">
+    {['all', ...stages].map((s) => <a href={`/admin/leads?stage=${s}`} class={s === filter && !dueOnly ? 'on' : undefined}>{s === 'all' ? 'All' : s[0].toUpperCase() + s.slice(1)}</a>)}
+    <a href="/admin/leads?due=1" class={dueOnly ? 'on' : undefined}>Follow-ups due</a>
+  </div>
+  {rows.length === 0 ? <p class="empty">No leads here. Distributor applications create a lead automatically. Use "Make lead" on any inquiry.</p> : (
+    <div class="table-wrap"><table>
+      <thead><tr><th>Lead</th><th>Stage</th><th>Details</th></tr></thead>
+      <tbody>
+        {rows.map((r: any) => (
+          <tr>
+            <td style="min-width:200px">
+              <b>{r.name ?? 'Unknown'}</b><br />
+              {r.phone && <><a href={`tel:${r.phone}`}>{r.phone}</a> · <a href={`https://wa.me/${waDigits(r.phone)}`} target="_blank" rel="noopener">WhatsApp</a><br /></>}
+              {r.city && <small>{r.city}</small>}<br />
+              <small>Source: {r.source ?? '—'} · Created {shortDate(r.created_at)}</small>
+            </td>
+            <td><span class={`tag ${r.stage}`}>{r.stage}</span>{r.next_follow_up && <><br /><small>Follow-up {r.next_follow_up}</small></>}</td>
+            <td>
+              <form method="post">
+                <input type="hidden" name="id" value={r.id} />
+                <div class="fields">
+                  <div><label for={`stage-${r.id}`}>Stage</label><select id={`stage-${r.id}`} name="stage">{stages.map((s) => <option value={s} selected={s === r.stage}>{s}</option>)}</select></div>
+                  <div><label for={`owner-${r.id}`}>Owner</label><input id={`owner-${r.id}`} name="owner" value={r.owner ?? ''} maxlength="80" /></div>
+                  <div><label for={`fu-${r.id}`}>Next follow-up</label><input id={`fu-${r.id}`} name="next_follow_up" type="date" value={r.next_follow_up ?? ''} /></div>
+                  <div class="wide"><label for={`notes-${r.id}`}>Notes</label><textarea id={`notes-${r.id}`} name="notes" maxlength="2000" style="min-height:70px">{r.notes ?? ''}</textarea></div>
+                </div>
+                <button class="btn primary" type="submit">Save lead</button>
+              </form>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table></div>
+  )}
+</Admin>

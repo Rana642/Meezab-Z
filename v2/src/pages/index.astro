@@ -1,0 +1,18 @@
+---
+export const prerender = false;
+import Base from '../layouts/Base.astro';
+import { all } from '../lib/db';
+import { productCardsHTML } from '../lib/ui';
+import body from '../content-html/index.html?raw';
+import head from '../content-html/index.head.html?raw';
+const cards = productCardsHTML(await all(
+  `SELECT p.slug, p.name, p.tagline, p.packing, p.photo_url, p.principal_slug, pr.country, pr.certification
+   FROM products p JOIN principals pr ON pr.slug = p.principal_slug
+   WHERE p.status = 'published' AND p.featured = 1 ORDER BY p.sort, p.name`
+));
+const page = body.replace('{{FEATURED}}', cards);
+---
+<Base title={'Meezab Z. International — Science That Works.'} description={'Importer & distributor of internationally certified animal-health products in Pakistan, currently specialising in poultry. WHO-GMP & HACCP-GMP principals, 100+ areas.'} bodyClass={'home'} active="index">
+  <Fragment slot="head" set:html={head} />
+  <Fragment set:html={page} />
+</Base>

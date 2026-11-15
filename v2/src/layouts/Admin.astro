@@ -1,0 +1,48 @@
+---
+interface Props { title: string; active: string; flash?: string | null }
+const { title, active, flash = null } = Astro.props;
+const email = (Astro.locals as any).adminEmail ?? '';
+const nav: [string, string, string][] = [
+  ['overview', '/admin', 'Overview'],
+  ['inquiries', '/admin/inquiries', 'Inquiries'],
+  ['leads', '/admin/leads', 'Leads'],
+  ['contacts', '/admin/contacts', 'Contacts'],
+  ['products', '/admin/products', 'Products'],
+  ['news', '/admin/news', 'News'],
+  ['jobs', '/admin/jobs', 'Careers'],
+];
+const csp = "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://cdn.jsdelivr.net; connect-src 'self'; form-action 'self'";
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content={csp}>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>{title} — Meezab Z. Admin</title>
+<link rel="icon" href="/assets/img/Logo.jpg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="/assets/css/admin.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <a class="brand" href="/admin"><img src="/assets/img/Logo.jpg" alt="" width="36" height="36"><span><b>MEEZAB Z</b><i>Admin</i></span></a>
+    <nav aria-label="Admin">
+      {nav.map(([key, href, label]) => <a href={href} class={key === active ? 'on' : undefined} aria-current={key === active ? 'page' : undefined}>{label}</a>)}
+    </nav>
+    <div class="who">
+      <span>{email}</span>
+      <a href="/" target="_blank" rel="noopener">View site</a>
+      <a href="/cdn-cgi/access/logout">Sign out</a>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="top"><h1>{title}</h1></header>
+    {flash && <p class="flash" role="status">{flash}</p>}
+    <slot />
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,51 @@
+---
+import headerHtml from '../content-html/header.html?raw';
+import footerHtml from '../content-html/footer.html?raw';
+import floatWa from '../content-html/float-wa.html?raw';
+
+interface Props { title: string; description: string; bodyClass?: string; active?: string }
+const { title, description, bodyClass = '', active = '' } = Astro.props;
+
+const NAV: [string, string][] = [
+  ['Home', 'index'], ['About', 'about'], ['Solutions', 'solutions'],
+  ['Products', 'products'], ['Distributors', 'distributors'], ['News', 'news'], ['Careers', 'careers'], ['Contact', 'contact'],
+];
+const navLinks = NAV.map(([label, key]) => {
+  const href = key === 'index' ? '/' : `/${key}`;
+  const on = key === active;
+  return `<a class="nav-link${on ? ' active' : ''}" href="${href}"${on ? ' aria-current="page"' : ''}>${label}</a>`;
+}).join('');
+const header = headerHtml.replaceAll('{{NAV}}', navLinks);
+
+const csp = "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://cdn.jsdelivr.net; frame-src https://www.openstreetmap.org; connect-src 'self'; form-action 'self'";
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content={csp}>
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content={description}>
+<link rel="icon" href="/assets/img/Logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="/assets/css/style.min.css">
+<link rel="stylesheet" href="/assets/css/v2.css">
+<script is:inline>document.documentElement.classList.add('js-on');</script>
+<slot name="head" />
+</head>
+<body class={bodyClass}>
+<a class="skip" href="#main">Skip to content</a>
+<Fragment set:html={header} />
+<main id="main">
+  <slot />
+</main>
+<Fragment set:html={footerHtml} />
+<Fragment set:html={floatWa} />
+<script is:inline src="/assets/js/main.min.js" defer></script>
+<script is:inline src="/assets/js/forms.js" defer></script>
+</body>
+</html>

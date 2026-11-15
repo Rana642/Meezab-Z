@@ -1,0 +1,55 @@
+---
+export const prerender = false;
+import Base from '../../layouts/Base.astro';
+import { all } from '../../lib/db';
+import { formatDate, waLink, WA_GLYPH } from '../../lib/ui';
+
+const items = await all(
+  `SELECT slug, title, excerpt, cover_url, category, published_at FROM news
+   WHERE status = 'published' ORDER BY published_at DESC, id DESC LIMIT 60`,
+);
+---
+<Base title="News & Updates — Meezab Z. International" description="News and updates from Meezab Z. International: company announcements, distributor recognition and animal-health notes." active="news">
+  <section class="page-hero"><p class="eyebrow">News &amp; Updates</p>
+    <div class="container"><h1>News &amp; Updates</h1>
+    <p>Company announcements, distributor recognition and animal-health notes from Meezab Z. International.</p></div>
+  </section>
+
+  <section class="section"><div class="container">
+    {items.length === 0 ? (
+      <div class="empty-state">
+        <h2>No updates published yet</h2>
+        <p>We will post company news and notes here. For the latest, message us on WhatsApp.</p>
+        <a class="btn btn-wa" href={waLink('Hi Meezab Z., please keep me updated on news.')} target="_blank" rel="noopener"><Fragment set:html={WA_GLYPH} /><span>Message us</span></a>
+      </div>
+    ) : (
+      <div class="grid grid-3">
+        {items.map((n: any) => (
+          <a class="news-card" href={`/news/${n.slug}`}>
+            {n.cover_url && <span class="news-cover"><img src={n.cover_url} alt="" loading="lazy" /></span>}
+            <span class="news-body">
+              {n.category && <span class="badge">{n.category}</span>}
+              <span class="news-title">{n.title}</span>
+              {n.excerpt && <span class="news-excerpt">{n.excerpt}</span>}
+              <span class="news-date">{formatDate(n.published_at)}</span>
+            </span>
+          </a>
+        ))}
+      </div>
+    )}
+  </div></section>
+
+  <style is:global>
+    .empty-state { max-width: 560px; margin: 0 auto; text-align: center; padding: 40px 24px; border: 1px dashed var(--line); border-radius: var(--radius); background: var(--wash); }
+    .empty-state h2 { font-size: 1.4rem; }
+    .empty-state p { color: var(--muted); }
+    .news-card { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; color: inherit; box-shadow: var(--shadow-sm); transition: transform .18s ease, box-shadow .22s ease; }
+    .news-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+    .news-cover { aspect-ratio: 16 / 10; background: var(--soft); overflow: hidden; }
+    .news-cover img { width: 100%; height: 100%; object-fit: cover; }
+    .news-body { display: flex; flex-direction: column; gap: 8px; padding: 20px; }
+    .news-title { font-size: 1.1rem; font-weight: 800; color: var(--deep); line-height: 1.3; }
+    .news-excerpt { color: var(--muted); font-size: .94rem; }
+    .news-date { font-size: .82rem; color: var(--teal); font-weight: 600; margin-top: 4px; }
+  </style>
+</Base>
