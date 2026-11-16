@@ -2,7 +2,7 @@
 export const prerender = false;
 import Base from '../../layouts/Base.astro';
 import { all } from '../../lib/db';
-import { principalBadge, CHECK_ICON } from '../../lib/ui';
+import { CHECK_ICON } from '../../lib/ui';
 
 const products = await all(
   `SELECT p.slug, p.name, p.tagline, p.packing, p.photo_url, p.principal_slug,
@@ -14,21 +14,15 @@ const products = await all(
 <Base title="Products — Meezab Z. International" description="Certified animal-health products from REEFCO (Jordan, WHO-GMP) and Lexington Enterprises (Singapore, HACCP-GMP), distributed in Pakistan by Meezab Z. International." active="products">
   <section class="page-hero"><p class="eyebrow">Products</p>
     <div class="container"><h1>Certified animal-health products</h1>
-    <p>From REEFCO (Jordan · WHO-GMP) and Lexington Enterprises (Singapore · HACCP-GMP). Product details are taken from the manufacturers' approved literature.</p></div>
+    <p>Distributed in Pakistan by Meezab Z. International. Product details are taken from the manufacturers' approved literature.</p></div>
   </section>
 
   <section class="section"><div class="container">
-    <div class="filterbar" role="group" aria-label="Filter products">
-      <button class="filter-btn active" data-filter="all">All</button>
-      <button class="filter-btn" data-filter="reefco">REEFCO · Jordan</button>
-      <button class="filter-btn" data-filter="lexington">Lexington · Singapore</button>
-    </div>
     <div class="grid grid-4">
       {products.map((p: any) => (
         <a class="product-card" href={`/products/${p.slug}`} data-cat={p.principal_slug}>
           <span class="product-thumb"><img src={p.photo_url} alt={p.name} loading="lazy" /></span>
           <span class="product-body">
-            <span class={`badge badge-${p.principal_slug}`}>{principalBadge(p.principal_slug, p.country, p.certification)}</span>
             <span class="product-name">{p.name}</span>
             <span class="product-what">{p.tagline}</span>
             <span class="product-prob"><Fragment set:html={CHECK_ICON} /> {p.packing}</span>

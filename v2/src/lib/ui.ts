@@ -37,7 +37,6 @@ export function productCardsHTML(rows: any[]): string {
       (p) => `<a class="product-card reveal" href="/products/${esc(p.slug)}" data-cat="${esc(p.principal_slug)}">
   <span class="product-thumb"><img src="${esc(p.photo_url)}" alt="${esc(p.name)}" loading="lazy"></span>
   <span class="product-body">
-    <span class="badge badge-${esc(p.principal_slug)}">${esc(principalBadge(p.principal_slug, p.country, p.certification))}</span>
     <span class="product-name">${esc(p.name)}</span>
     <span class="product-what">${esc(p.tagline)}</span>
     <span class="product-prob">${CHECK_ICON} ${esc(p.packing)}</span>

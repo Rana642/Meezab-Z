@@ -13,3 +13,190 @@
 .form-status.ok { color: var(--teal); }
 .form-status.err { color: #B42318; }
 .form-status a { margin-left: 6px; font-weight: 700; text-decoration: underline; }
+
+/* Home hero: compact. The chips row is hidden because the trust strip right below repeats the same four facts. */
+.hero { padding: 72px 0 32px; }
+.hero h1 { font-size: clamp(1.9rem, 4vw, 2.7rem); margin-bottom: .15em; }
+.hero-badge { margin-bottom: 10px; padding-top: 5px; padding-bottom: 5px; }
+.hero-badge .brand-mark { width: 30px; height: 30px; }
+.hero .slogan { margin-bottom: .3em; font-size: 1rem; }
+.hero .lead { font-size: 1rem; margin-bottom: 16px; max-width: 680px; }
+.hero-cta { margin-bottom: 0; }
+.hero .trust-chips { display: none; }
+.hero .btn-lg { padding: 13px 24px; font-size: 1rem; }
+@media (max-width: 760px) { .hero { padding: 70px 0 28px; } }
+@media (max-width: 480px) { .hero { padding: 68px 0 26px; } .hero h1 { font-size: 1.9rem; } }
+
+/* Slim header: 56px instead of 74px, tighter links, smaller logo. */
+.nav { height: 56px; gap: 14px; }
+main { padding-top: 56px; }
+.hero { margin-top: -56px; }
+.brand-mark { width: 34px; height: 34px; }
+.brand-text b { font-size: .92rem; }
+.brand-text i { font-size: .56rem; }
+.nav-links { gap: 2px; }
+.nav-link { padding: 6px 11px; font-size: .88rem; }
+.nav-cta { padding: 8px 15px; font-size: .88rem; }
+.nav-cta .wa-ic { width: 18px; height: 18px; }
+.hamburger { width: 40px; height: 36px; }
+@media (max-width: 760px) {
+  .nav { height: 52px; }
+  main { padding-top: 52px; }
+  .hero { margin-top: -52px; }
+}
+
+/* Gradients instead of flat colours, and less see-through surfaces. Teal family only. */
+:root {
+  --grad: linear-gradient(135deg, #0A8C99 0%, #047887 45%, #03333B 100%);
+  --grad-btn: linear-gradient(135deg, #0A8C99 0%, #047887 55%, #045A68 100%);
+  --grad-btn-hover: linear-gradient(135deg, #047887 0%, #03333B 100%);
+  --grad-dark: linear-gradient(135deg, #03333B 0%, #05505C 100%);
+  --grad-light: linear-gradient(135deg, #E3F6F6 0%, #D3F0F0 100%);
+  --grad-wash: linear-gradient(180deg, #F6FDFD 0%, #E8F8F8 100%);
+}
+
+/* Buttons and active states */
+.btn-solid, .btn-wa, .nav-link.active, .lang-tab.active, .tag-now, .step::before, .quote-av, .float-wa {
+  background: var(--grad-btn);
+  color: #fff;
+}
+.btn-solid:hover, .btn-wa:hover, .float-wa:hover { background: var(--grad-btn-hover); color: #fff; }
+.footer-top .btn-wa { background: linear-gradient(135deg, #FFFFFF 0%, #D3F0F0 100%); color: var(--deep); }
+.footer-top .btn-wa:hover { background: linear-gradient(135deg, #D3F0F0 0%, #BFE8E8 100%); color: var(--deep); }
+.btn-outline:hover { background: var(--grad-light); }
+
+/* Header: opaque gradient, also on top of the home hero (it used to be transparent) */
+.site-header { background: linear-gradient(180deg, #FFFFFF 0%, #EEF9F9 100%); backdrop-filter: none; }
+.js-on .home .site-header.at-top { background: linear-gradient(90deg, #03333B 0%, #046373 100%); border-color: transparent; box-shadow: none; }
+.nav-link:hover { background: var(--grad-light); }
+.mobile-menu { background: linear-gradient(180deg, #FFFFFF 0%, #EEF9F9 100%); }
+
+/* Hero chips and badge: more solid, with a soft gradient */
+.hero-badge, .chip { background: linear-gradient(135deg, #0E8592 0%, #066472 100%); border-color: rgba(255, 255, 255, .35); }
+
+/* Dark surfaces */
+.trust-strip { background: linear-gradient(90deg, #03333B 0%, #054A55 50%, #03333B 100%); }
+.site-footer { background: linear-gradient(180deg, #044048 0%, #03333B 100%); }
+.footer-top { background: linear-gradient(90deg, #0A8C99 0%, #047887 100%); }
+.footer-social a { background: linear-gradient(135deg, #0B5C68 0%, #07424C 100%); border-color: rgba(255, 255, 255, .22); }
+.legal-bar { background: #02262C; }
+
+/* Light surfaces */
+.section.wash { background: var(--grad-wash); }
+.section.soft { background: linear-gradient(180deg, #D3F0F0 0%, #C4EBEB 100%); }
+.badge, .tag-soon, .cert-badge, .card-icon, .seg-ic { background: var(--grad-light); }
+.pill, .area-chips span, .region .status.active { background: var(--grad-light); }
+.comp-table th { background: var(--grad-wash); }
+.map-cap, .disclaimer { background: var(--grad-wash); }
+.field input, .field select, .field textarea { background: linear-gradient(180deg, #F6FDFD 0%, #EAF8F8 100%); }
+.field input:focus, .field select:focus, .field textarea:focus { background: #fff; }
+.lang-tabs { background: var(--grad-wash); }
+.stat { background: linear-gradient(180deg, #FFFFFF 0%, #F1FBFB 100%); }
+.card, .product-card, .problem-card { background: linear-gradient(180deg, #FFFFFF 0%, #F6FDFD 100%); }
+.product-thumb, .pd-hero-thumb { background: linear-gradient(180deg, #FFFFFF 0%, #F1FBFB 100%); }
+
+/* Trust strip: four raised white panels that overlap the bottom of the hero, instead of a dark bar. */
+.hero { padding-bottom: 64px; }
+.trust-strip { background: transparent; position: relative; z-index: 2; margin-top: -34px; padding: 0 22px; }
+.trust-strip .container {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; padding: 0;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F1FBFB 100%);
+  border: 1px solid var(--line); border-top: 3px solid var(--teal);
+  box-shadow: 0 18px 40px -22px rgba(3, 51, 59, .55);
+}
+.trust-item { color: var(--deep); font-weight: 700; font-size: .92rem; line-height: 1.3; gap: 12px; padding: 18px 20px; border-right: 1px solid var(--line); }
+.trust-item:last-child { border-right: 0; }
+.trust-item .ic { flex: none; width: 38px; height: 38px; padding: 9px; background: var(--grad-btn); color: #fff; }
+@media (max-width: 980px) {
+  .trust-strip .container { grid-template-columns: repeat(2, 1fr); }
+  .trust-item:nth-child(2) { border-right: 0; }
+  .trust-item:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+}
+@media (max-width: 560px) {
+  .trust-strip { padding: 0 16px; }
+  .trust-strip .container { grid-template-columns: 1fr; }
+  .trust-item { border-right: 0; border-bottom: 1px solid var(--line); padding: 14px 16px; }
+  .trust-item:last-child { border-bottom: 0; }
+}
+
+/* Hero text sits on the same left edge as the logo and the trust panels. */
+.hero-inner { max-width: var(--maxw); display: grid; grid-template-columns: minmax(0, 1fr); }
+.hero-copy { min-width: 0; }
+.hero .slogan { color: #D6F7F6; font-weight: 700; font-size: .82rem; letter-spacing: .12em; text-transform: uppercase; }
+
+/* Trust panels share the exact left and right edge of the logo and the hero text. */
+.trust-strip .container { max-width: calc(var(--maxw) - 44px); }
+
+/* Trust panels sit fully below the hero (no overlap). */
+.hero { padding-bottom: 36px; }
+.trust-strip { margin-top: 0; padding-top: 24px; padding-bottom: 0; }
+
+/* Home: the header blends into the hero (no separate bar colour at the top), and the hero is taller. */
+.js-on .home .site-header.at-top { background: transparent; border-color: transparent; box-shadow: none; }
+.hero { padding: 108px 0 76px; }
+.hero h1 { font-size: clamp(2.1rem, 4.6vw, 3.1rem); }
+.hero .lead { font-size: 1.08rem; margin-bottom: 22px; }
+.hero-badge { margin-bottom: 14px; }
+.hero .slogan { margin-bottom: .5em; }
+@media (max-width: 760px) { .hero { padding: 92px 0 48px; } }
+@media (max-width: 480px) { .hero { padding: 84px 0 40px; } }
+
+/* Header after scrolling (and on inner pages): white frosted glass. The transparent state at the very top of home is unchanged. */
+.site-header {
+  background: rgba(255, 255, 255, .72);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  backdrop-filter: blur(16px) saturate(1.5);
+  border-bottom: 1px solid rgba(255, 255, 255, .65);
+}
+.site-header.scrolled { box-shadow: 0 10px 30px -18px rgba(3, 51, 59, .45); }
+
+/* Hero picture (poultry industry): full width behind the text. Hidden until /assets/img/hero-poultry.jpg exists. */
+.hero-art { position: absolute; inset: 0; z-index: 0; overflow: hidden; opacity: 0; transition: opacity 1s ease; }
+.hero-art.in { opacity: 1; }
+.hero-art-img {
+  display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 66%; transform-origin: 60% 55%;
+  transform: translate3d(var(--px, 0px), calc(var(--py, 0px) + var(--scroll-y, 0px)), 0) scale(1.04);
+  animation: hero-zoom 22s ease-in-out infinite alternate;
+}
+.hero-art-sheen {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, .2) 50%, transparent 62%);
+  transform: translateX(-120%); animation: hero-sheen 9s ease-in-out 1.5s infinite;
+}
+/* The picture replaces the hero: no teal gradient background, no dots, no glow. Only a thin shade on the left and
+   at the top keeps the white text and the nav readable. */
+.hero.has-art { background: #1d4d56; }
+.hero.has-art::before {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(3, 51, 59, .5) 0, rgba(3, 51, 59, 0) 120px),
+    linear-gradient(90deg, rgba(3, 51, 59, .66) 0%, rgba(3, 51, 59, .4) 38%, rgba(3, 51, 59, 0) 72%);
+}
+.hero.has-art .hero-glow, .hero.has-art canvas { display: none; }
+.hero.has-art .hero-inner { position: relative; z-index: 3; width: 100%; }
+.hero.has-art { min-height: 560px; display: flex; align-items: center; }
+.hero.has-art h1, .hero.has-art .lead, .hero.has-art .slogan, .hero.has-art .hero-badge span { text-shadow: 0 1px 14px rgba(3, 51, 59, .55); }
+.hero.has-art .hero-badge { background: rgba(3, 51, 59, .55); border-color: rgba(255, 255, 255, .5); }
+@keyframes hero-zoom { from { scale: 1; } to { scale: 1.07; } }
+@keyframes hero-sheen { 0%, 70% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+@media (max-width: 900px) {
+  .hero.has-art { min-height: 0; }
+  .hero.has-art::before { background: linear-gradient(180deg, rgba(3, 51, 59, .66) 0%, rgba(3, 51, 59, .46) 100%); }
+  .hero-art-img { object-position: 76% 60%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-art { transition: none; }
+  .hero-art-img { animation: none; transform: none; }
+  .hero-art-sheen { display: none; }
+}
+
+/* Hero and header-over-hero: all text pure white for full visibility. */
+.hero .slogan, .hero h1, .hero .lead, .hero-badge span { color: #fff; }
+.hero .lead { opacity: 1; }
+.home .site-header.at-top .brand-text b,
+.home .site-header.at-top .brand-text i,
+.home .site-header.at-top .nav-link { color: #fff; }
+.home .site-header.at-top .brand-text i { font-weight: 700; }
+
+/* Hero badge has no logo (the logo is already in the nav bar), so its padding is even. */
+.hero-badge { padding: 7px 16px; }

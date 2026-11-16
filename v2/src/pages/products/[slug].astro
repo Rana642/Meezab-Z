@@ -2,11 +2,11 @@
 export const prerender = false;
 import Base from '../../layouts/Base.astro';
 import { all, first, parseJSON } from '../../lib/db';
-import { waLink, WA_GLYPH, principalBadge, PRINCIPAL_SHORT, CHECK_ICON } from '../../lib/ui';
+import { waLink, WA_GLYPH } from '../../lib/ui';
 
 const { slug } = Astro.params;
 const row: any = await first(
-  `SELECT p.*, pr.name AS principal_name, pr.country, pr.certification
+  `SELECT p.*, pr.name AS principal_name, pr.legal_name, pr.country, pr.certification
    FROM products p JOIN principals pr ON pr.slug = p.principal_slug
    WHERE p.slug = ? AND p.status = 'published'`,
   slug,
@@ -26,7 +26,6 @@ const related: any[] = await all(
   row.principal_slug,
   row.slug,
 );
-const principalShort = PRINCIPAL_SHORT[row.principal_slug] ?? row.principal_name;
 const orderLink = waLink(`Hi Meezab Z., I'd like to order ${row.name}.`);
 const description = `${row.name}: ${row.tagline} Composition, indications and dosage from the manufacturer's literature.`;
 const hasUrdu = urdu && Array.isArray(urdu.points) && urdu.points.length > 0;
@@ -44,8 +43,8 @@ const hasUrdu = urdu && Array.isArray(urdu.points) && urdu.points.length > 0;
     <div>
       <p class="eyebrow">{row.category}</p>
       <h1 style="font-size:clamp(1.8rem,4vw,2.6rem)">{row.name}</h1>
-      <span class={`badge badge-${row.principal_slug}`}>{principalBadge(row.principal_slug, row.country, row.certification)}</span>
       <p style="color:var(--muted);font-size:1.08rem;margin-top:16px">{row.tagline}</p>
+      <p class="maker">Manufactured by {row.legal_name ?? row.principal_name}, {row.country} ({row.certification}). Exclusive distributor in Pakistan: Meezab Z. International.</p>
 
       {dosage.length > 0 && (
         <div class="dosage-card">
@@ -58,7 +57,6 @@ const hasUrdu = urdu && Array.isArray(urdu.points) && urdu.points.length > 0;
 
       <div style="display:flex;flex-wrap:wrap;gap:12px">
         <a class="btn btn-wa btn-lg" href={orderLink} target="_blank" rel="noopener"><Fragment set:html={WA_GLYPH} /><span>Order on WhatsApp</span></a>
-        <a class="btn btn-outline" href={`/principal-${row.principal_slug}`}>View principal <span aria-hidden="true">→</span></a>
       </div>
     </div>
     <div>
@@ -66,7 +64,6 @@ const hasUrdu = urdu && Array.isArray(urdu.points) && urdu.points.length > 0;
       <div class="meta-grid">
         <div class="card"><h4>Packing</h4><p>{row.packing}</p></div>
         <div class="card"><h4>Form</h4><p>{row.form}</p></div>
-        <div class="card"><h4>Principal</h4><p><a href={`/principal-${row.principal_slug}`}>{principalShort}</a> · {row.certification}</p></div>
         {row.storage && <div class="card"><h4>Storage</h4><p>{row.storage}</p></div>}
         {row.withdrawal && <div class="card"><h4>Withdrawal period</h4><p>{row.withdrawal}</p></div>}
         {row.drap_enlistment && <div class="card"><h4>DRAP enlistment no.</h4><p>{row.drap_enlistment}<br /><small>As printed on the pack</small></p></div>}
@@ -140,7 +137,7 @@ const hasUrdu = urdu && Array.isArray(urdu.points) && urdu.points.length > 0;
 
   {related.length > 0 && (
     <section class="section"><div class="container">
-      <div class="section-head"><p class="eyebrow">From the same principal</p><h2 class="h2">More from {principalShort}</h2></div>
+      <div class="section-head"><p class="eyebrow">Related products</p><h2 class="h2">You may also need</h2></div>
       <div class="grid grid-3" style="grid-template-columns:repeat(2,1fr);max-width:740px;margin:0 auto">
         {related.map((p) => (
           <a class="product-card" href={`/products/${p.slug}`} data-cat={p.principal_slug}>
@@ -168,6 +165,7 @@ const hasUrdu = urdu && Array.isArray(urdu.points) && urdu.points.length > 0;
   </section>
 
   <style is:global>
+    .maker { color: var(--ink); font-size: .95rem; margin: 10px 0 0; max-width: 60ch; }
     .lang-tabs { display: inline-flex; gap: 6px; margin-top: 14px; padding: 4px; border: 1px solid var(--line); border-radius: 0; background: #fff; }
     .lang-tab { border: 0; background: transparent; color: var(--deep); font: inherit; font-weight: 600; padding: 8px 20px; border-radius: 0; cursor: pointer; }
     .lang-tab.active { background: var(--teal); color: #fff; }
