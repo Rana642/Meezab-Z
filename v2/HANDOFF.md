@@ -2,6 +2,9 @@
 
 Read this first if you are a new Claude session or a new machine. History of what was done is in `WORKLOG.md`. Also read the repo-root `CLAUDE.md` and `DESIGN.md`.
 
+## Knowledge graph
+`graphify-out/` (repo root) holds a graphify map of the code and docs (`graph.json`, `GRAPH_REPORT.md`). Query it with `graphify query "<question>"`; after big changes run `/graphify . --update`. Images and old HTML pages are excluded via `.graphifyignore`. On a new machine run `graphify claude install` once (it writes machine-specific hooks into `.claude/settings.json`, which is not committed).
+
 ## What V2 is
 Astro 7 + Cloudflare Workers + D1 site in `v2/` (branch `v2`). The live cPanel site in the repo root is untouched. Products come only from the ABS KB (project "Ahmed Jahanzaib Shah — Meezab Z International"); see `src/data/products.kb.json`.
 

@@ -26,4 +26,6 @@ Newest at the bottom. Dates are 2026. Decisions come from the owner unless noted
 
 ## 19 Nov — handoff
 - Added `v2/HANDOFF.md`, this work log, `scripts/cutout/`, the job seed migration, and a pointer in `CLAUDE.md`.
-- Nothing from 18–19 Nov is committed yet (only the two 16 Nov commits).
+- Committed everything from 18–19 Nov to branch `v2` (not pushed): commit "V2: images, GIF loops, product cut-outs…".
+- Built the graphify knowledge graph (`graphify-out/`, 315 nodes, 14 communities) and committed it with `.graphifyignore`; added a graphify section to `CLAUDE.md`.
+- `DESIGN.md` updated with a "V2 overrides" section (sharp edges, gradients, glass nav, photo heroes, large product cards) so it no longer contradicts V2.
