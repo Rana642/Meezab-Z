@@ -3,6 +3,8 @@
 Read this first if you are a new Claude session or a new machine. History of what was done is in `WORKLOG.md`. Also read the repo-root `CLAUDE.md` and `DESIGN.md`.
 
 ## Knowledge graph
+**Which tool for what (owner decision, 19 Nov 2026):** use the **codebase-memory** MCP tools for code questions (who calls what, impact of a change, hotspots; index it first with `index_repository` on the repo root, project name `meezab-z`, it lives in the local cache and is not in git). Use **graphify** for everything else (docs, decisions, rules, how pieces relate).
+
 `graphify-out/` (repo root) holds a graphify map of the code and docs (`graph.json`, `GRAPH_REPORT.md`). Query it with `graphify query "<question>"`; after big changes run `/graphify . --update`. Images and old HTML pages are excluded via `.graphifyignore`. On a new machine run `graphify claude install` once (it writes machine-specific hooks into `.claude/settings.json`, which is not committed).
 
 ## What V2 is
