@@ -1,0 +1,21 @@
+# Keep the graph to code and written docs. Images, builds and raw uploads are excluded to avoid costly image analysis.
+node_modules/
+dist/
+.wrangler/
+.astro/
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.svg
+*.pdf
+*.mp4
+assets/
+Posts-2026-10/
+REEVIT E SE 150 MZI ,25-08-2026/
+v2/public/assets/img/
+Complete_Website.html
+v2/package-lock.json
+*.html
+.well-known/

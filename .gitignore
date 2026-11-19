@@ -8,3 +8,7 @@ desktop.ini
 
 # Local Claude Code session settings (machine-specific)
 .claude/settings.local.json
+
+# graphify: machine-specific files stay local; graph.json, GRAPH_REPORT.md and manifest.json are shareable
+graphify-out/.graphify_*
+graphify-out/cache/
