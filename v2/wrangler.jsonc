@@ -3,12 +3,13 @@
   "name": "meezab-z-v2",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
+  // Demo mode: pages send X-Robots-Tag noindex. Remove this line when the site goes live on meezabz.com.
+  "vars": { "DEMO_NOINDEX": "1" },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "meezab-z",
-      // Replace with the real id after: npx wrangler d1 create meezab-z
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "109df5dc-8318-4acd-af94-55ed997855a2",
       "migrations_dir": "migrations"
     }
   ]

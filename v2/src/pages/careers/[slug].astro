@@ -30,9 +30,16 @@ const subject = encodeURIComponent(`Application: ${job.title}`);
       {job.department && <div class="card"><h4>Department</h4><p>{job.department}</p></div>}
     </div>
     {job.posted_at && <p style="color:var(--muted)">Posted {formatDate(job.posted_at)}{job.closes_at ? ` · Closes ${formatDate(job.closes_at)}` : ''}</p>}
-    {paras.map((t) => <p style="font-size:1.05rem">{t}</p>)}
+    {paras.map((t) => {
+      const lines = t.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (lines[0]?.startsWith('## ')) {
+        const rest = lines.slice(1);
+        return (<Fragment><h3 style="margin-top:26px">{lines[0].slice(3)}</h3>{rest.length > 0 && rest.every((l) => l.startsWith('- ')) ? <ul class="job-list">{rest.map((l) => <li>{l.slice(2)}</li>)}</ul> : rest.map((l) => <p style="font-size:1.05rem">{l}</p>)}</Fragment>);
+      }
+      return <p style="font-size:1.05rem">{t}</p>;
+    })}
     <p style="margin-top:30px;display:flex;flex-wrap:wrap;gap:12px">
-      <a class="btn btn-solid btn-lg" href={`mailto:${applyEmail}?subject=${subject}`}>Apply now</a>
+      <a class="btn btn-solid btn-lg" href={`/careers/${job.slug}/apply`}>Apply now</a>
       <a class="btn btn-outline btn-lg" href="/careers">← All positions</a>
     </p>
     <p style="color:var(--muted);font-size:.92rem">Send your CV to <a href={`mailto:${applyEmail}`}>{applyEmail}</a> with the job title in the subject line.</p>

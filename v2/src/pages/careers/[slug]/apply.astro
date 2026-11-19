@@ -1,0 +1,43 @@
+---
+export const prerender = false;
+import Base from '../../../layouts/Base.astro';
+import { first } from '../../../lib/db';
+
+const { slug } = Astro.params;
+const job: any = await first(`SELECT slug, title, location, apply_email FROM jobs WHERE slug = ? AND status = 'open'`, slug);
+if (!job) {
+  return new Response('Job not found', { status: 404 });
+}
+const applyEmail = job.apply_email || 'info@meezabz.com';
+---
+<Base title={`Apply — ${job.title} — Careers — Meezab Z. International`} description={`Apply for ${job.title} at Meezab Z. International.`} active="careers">
+  <section class="section" style="padding-bottom:0"><div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a> · <a href="/careers">Careers</a> · <a href={`/careers/${job.slug}`}>{job.title}</a> · Apply</nav>
+  </div></section>
+  <article class="section"><div class="container" style="max-width:820px">
+    <p class="eyebrow">Job application</p>
+    <h1 style="font-size:clamp(1.8rem,4vw,2.6rem)">Apply: {job.title}</h1>
+    {job.location && <p style="color:var(--muted)">{job.location}</p>}
+    <p style="color:var(--muted)">Fill in the form and we will contact you. You can also send your CV on WhatsApp or by email.</p>
+    <form class="form" method="post" action="/api/inquiry" data-inquiry="career_form">
+      <input type="hidden" name="source" value="career_form">
+      <input type="hidden" name="position" value={job.title}>
+      <div class="field hp" aria-hidden="true"><label for="j-site">Leave this field empty</label><input id="j-site" name="company_website" tabindex="-1" autocomplete="off"></div>
+      <div class="field"><label for="j-name">Full name</label><input id="j-name" name="name" maxlength="120" autocomplete="name" required></div>
+      <div class="field"><label for="j-phone">Phone / WhatsApp</label><input id="j-phone" name="phone" type="tel" maxlength="30" autocomplete="tel" required></div>
+      <div class="field"><label for="j-email">Email (optional)</label><input id="j-email" name="email" type="email" maxlength="160" autocomplete="email"></div>
+      <div class="field"><label for="j-city">Current city</label><input id="j-city" name="city" maxlength="80" required></div>
+      <div class="field"><label for="j-exp">Years of experience</label>
+        <select id="j-exp" name="experience"><option>Less than 2 years</option><option>2–3 years</option><option>3–5 years</option><option>5+ years</option></select></div>
+      <div class="field"><label for="j-cv">CV link (optional, for example Google Drive)</label><input id="j-cv" name="cv_link" type="url" maxlength="300" placeholder="https://"></div>
+      <div class="field"><label for="j-msg">Qualification and a short note (optional)</label><textarea id="j-msg" name="message" maxlength="2000"></textarea></div>
+      <label class="consent"><input type="checkbox" name="consent" required> <span>I agree that Meezab Z. International may store these details to contact me about this position. <a href="/privacy">Privacy</a></span></label>
+      <button class="btn btn-solid btn-lg" type="submit">Submit application</button>
+      <p class="form-status" role="status" aria-live="polite"></p>
+    </form>
+    <p style="margin-top:26px;display:flex;flex-wrap:wrap;gap:12px">
+      <a class="btn btn-outline" href={`/careers/${job.slug}`}>← Back to job details</a>
+    </p>
+    <p style="color:var(--muted);font-size:.92rem">Prefer email? Send your CV to <a href={`mailto:${applyEmail}`}>{applyEmail}</a> with the job title in the subject line.</p>
+  </div></article>
+</Base>

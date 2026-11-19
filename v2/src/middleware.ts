@@ -43,10 +43,32 @@ async function verifyAccessJwt(token: string, team: string, aud: string): Promis
   return payload.email || payload.sub || null;
 }
 
+// Static files get these from public/_headers. Server-rendered pages do not, so they are added here.
+const SECURITY_HEADERS: Record<string, string> = {
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'SAMEORIGIN',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'geolocation=(), microphone=(), camera=(), payment=(), usb=()',
+  'Content-Security-Policy':
+    "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://cdn.jsdelivr.net; frame-src https://www.openstreetmap.org; connect-src 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests",
+};
+
+function decorate(res: Response): Response {
+  try {
+    for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.headers.set(k, v);
+    // Demo deploys (a workers.dev link for a client) must not be indexed. Remove DEMO_NOINDEX from wrangler.jsonc at launch.
+    if ((env as any).DEMO_NOINDEX === '1') res.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  } catch {
+    // some responses have immutable headers; ignore
+  }
+  return res;
+}
+
 export const onRequest = defineMiddleware(async (context, next) => {
   const path = context.url.pathname;
   const isAdmin = path === '/admin' || path.startsWith('/admin/') || path.startsWith('/api/admin');
-  if (!isAdmin) return next();
+  if (!isAdmin) return decorate(await next());
 
   let email: string | null = null;
   if (import.meta.env.DEV) {
@@ -54,27 +76,27 @@ export const onRequest = defineMiddleware(async (context, next) => {
   } else {
     const team = String((env as any).CF_ACCESS_TEAM_DOMAIN ?? '').replace(/\.cloudflareaccess\.com$/, '');
     const aud = String((env as any).CF_ACCESS_AUD ?? '');
-    if (!team || !aud) return new Response('Admin is not configured.', { status: 503 });
+    if (!team || !aud) return decorate(new Response('Admin is not configured.', { status: 503 }));
     const token = context.request.headers.get('Cf-Access-Jwt-Assertion');
-    if (!token) return new Response('Sign in required.', { status: 401 });
+    if (!token) return decorate(new Response('Sign in required.', { status: 401 }));
     try {
       email = await verifyAccessJwt(token, team, aud);
     } catch {
       email = null;
     }
-    if (!email) return new Response('Forbidden.', { status: 403 });
+    if (!email) return decorate(new Response('Forbidden.', { status: 403 }));
   }
 
   // Block cross-site posts (the Access cookie is sent automatically by browsers).
   const method = context.request.method;
   if (method !== 'GET' && method !== 'HEAD') {
     const origin = context.request.headers.get('origin');
-    if (!origin || origin !== context.url.origin) return new Response('Forbidden.', { status: 403 });
+    if (!origin || origin !== context.url.origin) return decorate(new Response('Forbidden.', { status: 403 }));
   }
 
   (context.locals as any).adminEmail = email;
   const res = await next();
   res.headers.set('Cache-Control', 'no-store');
   res.headers.set('X-Robots-Tag', 'noindex, nofollow');
-  return res;
+  return decorate(res);
 });

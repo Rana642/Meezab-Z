@@ -16,7 +16,7 @@ const counts: any = await first(`
 `);
 const recent = await all(`SELECT id, source, name, phone, city, status, created_at FROM inquiries ORDER BY created_at DESC, id DESC LIMIT 8`);
 const notify = notificationStatus();
-const labels: Record<string, string> = { contact_form: 'Contact form', distributor_form: 'Distributor application', product_page: 'Product page', career_form: 'Career form', whatsapp: 'WhatsApp', other: 'Other' };
+const labels: Record<string, string> = { contact_form: 'Contact form', distributor_form: 'Distributor application', career_form: 'Job application', product_page: 'Product page', career_form: 'Career form', whatsapp: 'WhatsApp', other: 'Other' };
 ---
 <Admin title="Overview" active="overview">
   {(!notify.email || !notify.whatsapp) && (

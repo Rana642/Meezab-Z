@@ -32,7 +32,7 @@ const rows = await all(
   filter,
   filter,
 );
-const labels: Record<string, string> = { contact_form: 'Contact form', distributor_form: 'Distributor application', product_page: 'Product page', career_form: 'Career form', whatsapp: 'WhatsApp', other: 'Other' };
+const labels: Record<string, string> = { contact_form: 'Contact form', distributor_form: 'Distributor application', career_form: 'Job application', product_page: 'Product page', career_form: 'Career form', whatsapp: 'WhatsApp', other: 'Other' };
 ---
 <Admin title="Inquiries" active="inquiries" flash={Astro.url.searchParams.get('ok') ? 'Saved.' : null}>
   <div class="toolbar">

@@ -20,6 +20,7 @@ Static marketing website for **Meezab Z. International**, an importer and distri
 4. Known bugs found in the repo HTML (not in `build.py`): the `<title>` on index lost its dash ("International  Science That Works."), and og:description reads "Pakistan., currently". Fix both when touching those pages.
 
 ## V2 (Astro + Cloudflare)
+- **Start with `v2/HANDOFF.md`** (current status, demo deploy, image/cut-out workflow, to-do list).
 - Lives in `v2/` on branch `v2`. See memory note `v2-stack-and-plan`. The root site is untouched by V2 work.
 - Products, news and jobs are read from Cloudflare D1. Schema is in `v2/migrations/`. Product data comes from `v2/src/data/products.kb.json` (synced from the ABS KB); regenerate the seed with `node scripts/gen-seed.mjs`, then `npx wrangler d1 migrations apply meezab-z --local`.
 - Run locally: `cd v2 && npx astro dev --port 4321`.

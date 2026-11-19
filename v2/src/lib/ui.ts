@@ -23,7 +23,7 @@ export function formatDate(value: string | null | undefined) {
 }
 
 export function paragraphs(text: string | null | undefined): string[] {
-  return (text ?? '').split(/\n{2,}/).map((s) => s.trim()).filter(Boolean);
+  return (text ?? '').split(/(?:\r?\n){2,}/).map((s) => s.trim()).filter(Boolean);
 }
 
 export function esc(v: unknown): string {
@@ -35,7 +35,7 @@ export function productCardsHTML(rows: any[]): string {
   return rows
     .map(
       (p) => `<a class="product-card reveal" href="/products/${esc(p.slug)}" data-cat="${esc(p.principal_slug)}">
-  <span class="product-thumb"><img src="${esc(p.photo_url)}" alt="${esc(p.name)}" loading="lazy"></span>
+  <span class="product-thumb"><img src="/assets/img/packs/${esc(p.slug)}.png" alt="${esc(p.name)}" loading="lazy" onerror="this.onerror=null;this.src='${esc(p.photo_url)}'"></span>
   <span class="product-body">
     <span class="product-name">${esc(p.name)}</span>
     <span class="product-what">${esc(p.tagline)}</span>

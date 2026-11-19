@@ -7,7 +7,9 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "build:demo": "astro build && node scripts/demo-noindex.mjs",
+    "deploy:demo": "npm run build:demo && wrangler deploy"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.8",

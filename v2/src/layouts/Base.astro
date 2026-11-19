@@ -15,6 +15,7 @@ const navLinks = NAV.map(([label, key]) => {
   const on = key === active;
   return `<a class="nav-link${on ? ' active' : ''}" href="${href}"${on ? ' aria-current="page"' : ''}>${label}</a>`;
 }).join('');
+const V = Date.now().toString(36);
 const header = headerHtml.replaceAll('{{NAV}}', navLinks);
 
 const csp = "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://cdn.jsdelivr.net; frame-src https://www.openstreetmap.org; connect-src 'self'; form-action 'self'";
@@ -33,11 +34,11 @@ const csp = "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="/assets/css/style.min.css">
-<link rel="stylesheet" href="/assets/css/v2.css">
+<link rel="stylesheet" href={`/assets/css/v2.css?v=${V}`}>
 <script is:inline>document.documentElement.classList.add('js-on');</script>
 <slot name="head" />
 </head>
-<body class={bodyClass}>
+<body class={bodyClass} data-page={active}>
 <a class="skip" href="#main">Skip to content</a>
 <Fragment set:html={header} />
 <main id="main">
@@ -47,5 +48,6 @@ const csp = "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 
 <Fragment set:html={floatWa} />
 <script is:inline src="/assets/js/main.min.js" defer></script>
 <script is:inline src="/assets/js/forms.js" defer></script>
+<script is:inline src={`/assets/js/page-photos.js?v=${V}`} defer></script>
 </body>
 </html>

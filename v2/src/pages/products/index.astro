@@ -4,12 +4,14 @@ import Base from '../../layouts/Base.astro';
 import { all } from '../../lib/db';
 import { CHECK_ICON } from '../../lib/ui';
 
-const products = await all(
+const products: any[] = await all(
   `SELECT p.slug, p.name, p.tagline, p.packing, p.photo_url, p.principal_slug,
           pr.country, pr.certification
    FROM products p JOIN principals pr ON pr.slug = p.principal_slug
    WHERE p.status = 'published' ORDER BY p.sort, p.name`,
 );
+const bySlug: Record<string, any> = Object.fromEntries(products.map((p) => [p.slug, p]));
+
 ---
 <Base title="Products — Meezab Z. International" description="Certified animal-health products from REEFCO (Jordan, WHO-GMP) and Lexington Enterprises (Singapore, HACCP-GMP), distributed in Pakistan by Meezab Z. International." active="products">
   <section class="page-hero"><p class="eyebrow">Products</p>
@@ -17,11 +19,12 @@ const products = await all(
     <p>Distributed in Pakistan by Meezab Z. International. Product details are taken from the manufacturers' approved literature.</p></div>
   </section>
 
-  <section class="section"><div class="container">
-    <div class="grid grid-4">
+  <section class="section wash"><div class="container">
+    <div class="section-head"><p class="eyebrow">All products</p><h2 class="h2">The full range</h2></div>
+    <div class="grid grid-3 big-products">
       {products.map((p: any) => (
         <a class="product-card" href={`/products/${p.slug}`} data-cat={p.principal_slug}>
-          <span class="product-thumb"><img src={p.photo_url} alt={p.name} loading="lazy" /></span>
+          <span class="product-thumb"><img src={`/assets/img/packs/${p.slug}.png`} alt={p.name} loading="lazy" onerror={`this.onerror=null;this.src='${p.photo_url}'`} /></span>
           <span class="product-body">
             <span class="product-name">{p.name}</span>
             <span class="product-what">{p.tagline}</span>
@@ -32,4 +35,15 @@ const products = await all(
       ))}
     </div>
   </div></section>
+
+  <section class="cta-band">
+    <div class="container cta-in">
+      <h2>Science That Works.</h2>
+      <p>Message us to match the right product to your flock's problem.</p>
+      <div class="btn-row">
+        <a class="btn btn-wa btn-lg" href="https://wa.me/923336875033?text=Hi%20Meezab%20Z.%2C%20I%27d%20like%20to%20know%20more%20about%20your%20products." target="_blank" rel="noopener"><span>WhatsApp Us Now</span></a>
+        <a class="btn btn-outline btn-lg" href="/distributors">Become a Distributor</a>
+      </div>
+    </div>
+  </section>
 </Base>

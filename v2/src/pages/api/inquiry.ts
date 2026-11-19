@@ -4,7 +4,7 @@ import { notifyNewInquiry } from '../../lib/notify';
 
 export const prerender = false;
 
-const SOURCES = ['contact_form', 'distributor_form'] as const;
+const SOURCES = ['contact_form', 'distributor_form', 'career_form'] as const;
 const clean = (v: FormDataEntryValue | null, max: number) => String(v ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, max);
 
 function json(body: unknown, status = 200) {
@@ -35,6 +35,8 @@ export const POST: APIRoute = async ({ request }) => {
   const email = clean(form.get('email'), 160);
   const message = clean(form.get('message'), 2000);
   const experience = clean(form.get('experience'), 40);
+  const position = clean(form.get('position'), 160);
+  const cvLink = clean(form.get('cv_link'), 300);
   const consent = form.get('consent') === 'on';
 
   const digits = phone.replace(/\D/g, '');
@@ -43,6 +45,8 @@ export const POST: APIRoute = async ({ request }) => {
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ ok: false, error: 'Please enter a valid email address.' }, 400);
   if (source === 'contact_form' && message.length < 3) return json({ ok: false, error: 'Please write your message.' }, 400);
   if (source === 'distributor_form' && city.length < 2) return json({ ok: false, error: 'Please enter your city or area.' }, 400);
+  if (source === 'career_form' && city.length < 2) return json({ ok: false, error: 'Please enter your city.' }, 400);
+  if (cvLink && !/^https?:\/\/\S+$/i.test(cvLink)) return json({ ok: false, error: 'The CV link must start with http:// or https://' }, 400);
   if (!consent) return json({ ok: false, error: 'Please tick the box to agree to us storing your details.' }, 400);
 
   const db = getDB();
@@ -63,12 +67,12 @@ export const POST: APIRoute = async ({ request }) => {
   } else {
     const ins = await db
       .prepare(`INSERT INTO contacts (name, phone, whatsapp, email, city, type, consent_at) VALUES (?, ?, ?, ?, ?, ?, datetime('now'))`)
-      .bind(name, phone, phone, email || null, city || null, source === 'distributor_form' ? 'distributor' : 'other')
+      .bind(name, phone, phone, email || null, city || null, source === 'distributor_form' ? 'distributor' : source === 'career_form' ? 'candidate' : 'other')
       .run();
     contactId = ins.meta.last_row_id as number;
   }
 
-  const fullMessage = [experience ? `Experience: ${experience}` : '', message].filter(Boolean).join('\n\n');
+  const fullMessage = [position ? `Position: ${position}` : '', experience ? `Experience: ${experience}` : '', cvLink ? `CV link: ${cvLink}` : '', message].filter(Boolean).join('\n\n');
   const inq = await db
     .prepare(`INSERT INTO inquiries (contact_id, source, name, phone, email, city, message) VALUES (?, ?, ?, ?, ?, ?, ?)`)
     .bind(contactId, source, name, phone, email || null, city || null, fullMessage || null)

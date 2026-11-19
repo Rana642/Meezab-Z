@@ -25,7 +25,7 @@ export function notificationStatus() {
 
 const sourceLabel: Record<string, string> = {
   contact_form: 'Contact form',
-  distributor_form: 'Distributor application',
+  distributor_form: 'Distributor application', career_form: 'Job application',
   product_page: 'Product page',
   career_form: 'Career form',
   whatsapp: 'WhatsApp',
